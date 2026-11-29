@@ -104,10 +104,18 @@ class FakeSourceProcess:
     def required_channels(self) -> int:
         return self.source.channels
 
-    def join(self, timeout: float | None = None) -> None:
+    def join(
+        self,
+        timeout: float | None = None,
+        *,
+        consume: Callable[[SourceUpdate], None] | None = None,
+    ) -> None:
         self.join_count += 1
         self.alive = False
         self.started = False
+        if consume is not None:
+            for update in self.take_updates():
+                consume(update)
 
     def start(self) -> None:
         self.marker_position = None
@@ -161,6 +169,8 @@ class FakeSourceProcess:
 
     def take_updates(self) -> list[SourceUpdate]:
         updates, self.pending_updates = self.pending_updates, []
+        updates.extend(self.connection.messages)
+        self.connection.messages.clear()
         return updates
 
 

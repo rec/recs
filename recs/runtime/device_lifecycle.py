@@ -1,8 +1,6 @@
 from collections.abc import Callable, Mapping, Sequence
-from multiprocessing import connection
 from pathlib import Path
 from time import monotonic
-from typing import cast
 
 from dvice.device import DeviceDict, device_key
 from dvice.health import DiscoveryHealth
@@ -282,14 +280,9 @@ class DeviceLifecycle:
             if not source.started or (source.is_alive and source.running):
                 continue
             expected = not source.running
-            if source.is_alive:
-                # join drains updates while enforcing the normal shutdown deadline.
-                source.join()
-            else:
-                self._drain(source.connection)
-                source.join(timeout=0)
-            for update in source.take_updates():
-                self.receive_message(update)
+            source.join(
+                timeout=None if source.is_alive else 0, consume=self.receive_message
+            )
             if (
                 name in self.hardware_sources
                 and not expected
@@ -308,22 +301,22 @@ class DeviceLifecycle:
                 continue
             self.warning(f'Device {name} stopped sending updates')
             source.stop()
-            source.join()
+            source.join(consume=self.receive_message)
             if name in self.hardware_sources:
                 self.failed_sources.add(name)
 
-    def receive_pending_updates(self) -> None:
+    def receive_pending_updates(self) -> bool:
+        received = False
         for source in self.source_processes.values():
             for update in source.take_updates():
                 self.receive_message(update)
+                received = True
+        return received
 
-    def receive_connection(self, conn: connection.Connection) -> bool:
-        try:
-            message = conn.recv()
-        except (EOFError, OSError):
-            return False
-        self.receive_message(cast(SourceUpdate | SourceFailure, message))
-        return True
+    def wait_for_updates(self, timeout: float) -> None:
+        if not self.receive_pending_updates():
+            times.sleep(timeout)
+            self.receive_pending_updates()
 
     def receive_message(self, message: SourceUpdate | SourceFailure) -> None:
         if isinstance(message, SourceFailure):
@@ -339,7 +332,7 @@ class DeviceLifecycle:
 
     def join_hardware(self) -> None:
         for source in self.hardware_sources.values():
-            source.join()
+            source.join(consume=self.receive_message)
 
     def _receive_update(self, update: SourceUpdate) -> None:
         self.source_frames[update.source_name] += update.frames
@@ -573,11 +566,6 @@ class DeviceLifecycle:
         result = cfg.model_copy(update={'directory': directory})
         result.__dict__.pop('output_path_pattern', None)
         return result
-
-    def _drain(self, conn: connection.Connection) -> None:
-        while conn.poll():
-            if not self.receive_connection(conn):
-                return
 
 
 def _restored_tracks(

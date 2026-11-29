@@ -358,7 +358,7 @@ def test_source_recorder_runs_control_updates_without_audio(
 
 @pytest.mark.parametrize('write_error', [False, True])
 def test_source_recorder_replays_only_after_error_and_directory_switch(
-    tmp_path: Path, write_error: bool
+    tmp_path: Path, write_error: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = InputDevice(
         {'name': 'Mic', 'max_input_channels': 1, 'default_samplerate': 48_000}
@@ -366,6 +366,7 @@ def test_source_recorder_replays_only_after_error_and_directory_switch(
     source.input_stream = lambda sdtype, update_callback: IdleInputStream()
     cfg = Cfg(
         output_directory=str(tmp_path),
+        formats=['wav'],
         record_everything=True,
         flush_time=0,
         flush_overlap_time=0.5,
@@ -382,7 +383,24 @@ def test_source_recorder_replays_only_after_error_and_directory_switch(
     block = Block(block=np.ones((48_000, 1), dtype=np.int16))
     recorder.channel_writers[0].receive_update(block, 1.0, timeline_frame=48_000)
     recorder.buffer.timeline_frames = 48_000
-    recorder.control.set_writing_enabled(False)
+    if write_error:
+        close = soundfile.SoundFile.close
+
+        def failed_close(file: soundfile.SoundFile) -> None:
+            if file.closed:
+                return
+            close(file)
+            raise soundfile.LibsndfileError(2, 'Native close failure: ')
+
+        with monkeypatch.context() as patches:
+            patches.setattr(soundfile.SoundFile, 'close', failed_close)
+            recorder.control.set_writing_enabled(False)
+        failure = transport.events[-1]
+        assert isinstance(failure, SourceUpdate)
+        assert failure.write_error and 'Native close failure' in failure.write_error
+        assert not recorder.writing_enabled
+    else:
+        recorder.control.set_writing_enabled(False)
 
     recorder.control.set_session_directory(tmp_path / 'new')
     recorder.control.set_writing_enabled(True, recovery_failover=write_error)

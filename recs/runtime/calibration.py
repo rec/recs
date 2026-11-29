@@ -1,7 +1,5 @@
 import time
 from collections.abc import Callable
-from multiprocessing import connection
-from typing import cast
 
 from recs.base.errors import RecsError
 from recs.cfg.cfg import Cfg
@@ -9,6 +7,7 @@ from recs.cfg.track import Track
 from recs.daemon import gui_protocol
 
 from .source_process import SourceProcess
+from .source_recorder import POLL_TIMEOUT
 
 CALIBRATION_TIMEOUT = 15.0
 
@@ -19,14 +18,14 @@ class Calibration:
         cfg: Cfg,
         hardware: dict[str, SourceProcess],
         track_for_channel: Callable[[str, int], Track],
-        receive_connection: Callable[[connection.Connection], bool],
+        wait_for_updates: Callable[[float], None],
         record_event: Callable[..., None],
         set_cfg: Callable[[str, object], object],
     ) -> None:
         self.cfg = cfg
         self.hardware = hardware
         self.track_for_channel = track_for_channel
-        self.receive_connection = receive_connection
+        self.wait_for_updates = wait_for_updates
         self.record_event = record_event
         self.set_cfg = set_cfg
         self.results: dict[str, dict[str, float]] = {}
@@ -53,9 +52,7 @@ class Calibration:
             timeout = max(0.0, deadline - time.monotonic())
             if not timeout:
                 break
-            connections = [source.connection for source in sources]
-            for conn in connection.wait(connections, timeout=timeout):
-                self.receive_connection(cast(connection.Connection, conn))
+            self.wait_for_updates(min(timeout, POLL_TIMEOUT))
 
         missing = selected.keys() - self.results.keys()
         if missing:

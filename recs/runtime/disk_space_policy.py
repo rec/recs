@@ -13,12 +13,15 @@ class DiskSpacePolicy:
         self.emergencies_reported: set[Path] = set()
         self.first_alert = False
         self.alert_threshold: str | None = None
-        self.last_poll = 0.0
+        self.last_poll: float | None = None
         self.rate = disk_space.WriteRate()
         self.paused = False
 
     def ready(self, timestamp: float) -> bool:
-        if timestamp - self.last_poll < self.cfg.recording.disk_poll_seconds:
+        if (
+            self.last_poll is not None
+            and timestamp - self.last_poll < self.cfg.recording.disk_poll_seconds
+        ):
             return False
         self.last_poll = timestamp
         return True

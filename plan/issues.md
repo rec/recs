@@ -377,3 +377,32 @@ of this change.
 No live recording, GUI application, service deployment, audio device, or
 four-hour venue qualification was run. The tests use fixtures and simulated
 failures. The remaining audit suggestions after issue 16 are unchanged in scope.
+
+## Review of recs revision `626dfc7` (2026-11-29)
+
+This review traced failure paths in source. Hardware behavior and memory estimates
+were not measured.
+
+Issues 17–20 are implemented. Failed OSC socket setup closes the socket. Native
+SoundFile errors share the audio suspension and recovery path. The recorder now
+consumes complete messages from one bounded FIFO per source during capture,
+calibration, card replacement, and shutdown. Each reader waits for queue space.
+Disk polling and disk write-rate sampling use monotonic time. Issues 21–30
+remain open.
+
+| # | Priority | Finding and proposed resolution |
+| --- | --- | --- |
+| 17 | P1 | An OSC bind failure leaves a blocking socket assigned. The next receive can freeze the recorder loop. Configure the socket before publishing it and close it on setup failure. |
+| 18 | P1 | Native SoundFile write and close errors can bypass audio suspension and card recovery because the worker catches only `OSError`. Route SoundFile errors through the same recovery path. |
+| 19 | P1 | A readable source pipe can contain only part of a message. A synchronous receive blocks the recorder and its watchdog. Give each source one reader from startup through shutdown and deliver complete updates through a bounded FIFO queue with backpressure. |
+| 20 | P1 | Moving the system clock backward postpones disk polling. Use monotonic time for the poll interval and write-rate samples, and use wall time for journal timestamps. |
+| 21 | P2 | Migration publishes `recording.toml` before verifying the written document. An interruption can leave a partial document that readers prefer and a retry refuses to replace. Stage and verify outputs before publishing and define retry behavior. |
+| 22 | P2 | Offset expects a replacement for the capture journal at the path named by the finalized document. Migration points that document at an evidence snapshot, which offset does not prepare. Define how migrated evidence should be preserved when shifting a timeline. |
+| 23 | P2 | Offset rewrites the entire manifest, including replacement document contents, after every operation. Store progress separately from the immutable operation plan. |
+| 24 | P2 | A dangling symlink can trap session creation in a retry loop because `mkdir` reports an occupied name while `exists()` reports it absent. Advance to the next candidate on a collision. |
+| 25 | P2 | OSC accepts a host without a port when no outbound messages are configured, then starts a resolver that asserts the port exists. Outbound integers outside the signed 32-bit range also pass configuration and can crash encoding. Validate endpoint pairs and encoder argument ranges before recording. |
+| 26 | P2 | Audio file rotation moves a block that fits exactly to a new file and can exceed the configured limit when a single block is too large. Split writes at the remaining frame boundary and preserve timeline spans. |
+| 27 | P2 | The OSC card-replacement queue limits event count but has no byte budget. Near-maximum packets can retain roughly 340 MiB of base64 alone per node. Inbound packets are also decoded twice and rebuild their validation adapter for each event. |
+| 28 | P2 | Fake profiling inherits the normal recording destination. Synthetic recordings can enter backup and upload workflows. Default fake audio to the profile run's directory. |
+| 29 | P2 | `RecordingSession.finish()` conflates an absent writer, finish failure, and finalization failure. A final sync failure can still leave a successful return value. Define the result callers need and expose the relevant outcomes. |
+| 30 | P3 | `Recorder` owns the project switch transaction in addition to the capture loop. Settings claims, workspace changes, and rollback form a cohesive extraction boundary. |

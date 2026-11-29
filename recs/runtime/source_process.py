@@ -4,11 +4,12 @@ import socket
 import sys
 import threading
 from collections import deque
-from collections.abc import MutableSequence, Sequence
+from collections.abc import Callable, MutableSequence, Sequence
 from multiprocessing import connection
 from pathlib import Path
+from queue import Empty, Full, Queue
 from time import monotonic
-from typing import Any, cast
+from typing import Any
 
 from dvice.supervision import join_process
 from threa import Runnable
@@ -28,6 +29,7 @@ STOP_TIMEOUT = 2.0
 LINUX_PROCESS_NAME_LIMIT = 15
 PR_SET_NAME = 15
 MAX_PENDING_CONTROLS = 128
+MAX_RECEIVED_UPDATES = 128
 
 
 class SourceControlTransport:
@@ -133,7 +135,6 @@ class SourceControlTransport:
 
 
 class SourceProcess(Runnable):
-    connection: connection.Connection
     control_connection: connection.Connection
     control_transport: SourceControlTransport
     process: mp.Process
@@ -196,7 +197,7 @@ class SourceProcess(Runnable):
                 )
         if self.waveforms_enabled:
             self.waveform_generation += 1
-        self.connection, child_updates = mp.Pipe(duplex=False)
+        parent_updates, child_updates = mp.Pipe(duplex=False)
         child_controls, self.control_connection = mp.Pipe(duplex=False)
         self.stop_event = mp.Event()
         process_name = _source_process_name(self.source.name)
@@ -226,6 +227,29 @@ class SourceProcess(Runnable):
             name=process_name,
         )
         self.process.start()
+        if not isinstance(self.process, threading.Thread):
+            child_updates.close()
+            child_controls.close()
+        self.received: Queue[
+            source_messages.SourceUpdate | source_messages.SourceFailure
+        ] = Queue(MAX_RECEIVED_UPDATES)
+        self.last_received: source_messages.SourceUpdate | None = None
+        self.reported_failure = False
+        self.drain_progress_frame = 0
+        self.reader_finished = threading.Event()
+        self.reader_cancelled = threading.Event()
+        self.reader = threading.Thread(
+            target=self._read_updates,
+            args=(
+                parent_updates,
+                self.received,
+                self.reader_finished,
+                self.reader_cancelled,
+            ),
+            daemon=True,
+            name='SourceUpdateReader',
+        )
+        self.reader.start()
         self.control_transport = SourceControlTransport(self.control_connection)
         self.control_transport.start()
         self.started = True
@@ -308,84 +332,117 @@ class SourceProcess(Runnable):
                 )
             )
 
-    def join(self, timeout: float | None = None) -> None:
+    def join(
+        self,
+        timeout: float | None = None,
+        *,
+        consume: Callable[
+            [source_messages.SourceUpdate | source_messages.SourceFailure], None
+        ]
+        | None = None,
+    ) -> None:
         if not self.started:
             return
-        finished = threading.Event()
-        reader = threading.Thread(
-            target=self._drain_updates,
-            args=(finished,),
-            daemon=True,
-            name='SourceFinalUpdates',
+        deliver = consume if consume is not None else self.pending_updates.append
+        stall = (
+            self.recorder_cfg.recording.shutdown_stall_seconds
+            if timeout is None and self.expected_stop
+            else None
         )
-        reader.start()
-        if timeout is None and self.expected_stop:
-            stall = self.recorder_cfg.recording.shutdown_stall_seconds
-            self.drain_progress_at = monotonic()
-            while (
-                self.process.is_alive() and monotonic() - self.drain_progress_at < stall
-            ):
-                self.process.join(min(0.05, stall))
-            timeout = 0.0
-        forced = join_process(
-            self.process, STOP_TIMEOUT if timeout is None else timeout, STOP_TIMEOUT
+        self.drain_progress_at = monotonic()
+        deadline = self.drain_progress_at + (
+            STOP_TIMEOUT if timeout is None else timeout
         )
-        finished.set()
-        reader.join(STOP_TIMEOUT)
+        while self.process.is_alive():
+            for update in self._take_received():
+                deliver(update)
+            remaining = (
+                self.drain_progress_at + stall if stall is not None else deadline
+            ) - monotonic()
+            if remaining <= 0:
+                break
+            self.process.join(min(0.05, remaining))
+        forced = join_process(self.process, 0.0, STOP_TIMEOUT)
+        self.reader_finished.set()
+        deadline = monotonic() + STOP_TIMEOUT
+        while self.reader.is_alive() and monotonic() < deadline:
+            updates = self._take_received()
+            for update in updates:
+                deliver(update)
+            if updates:
+                deadline = monotonic() + STOP_TIMEOUT
+            self.reader.join(0.01)
+        self.reader_cancelled.set()
+        for update in self._take_received():
+            deliver(update)
         self._record_exit_failure(forced)
+        if consume is not None:
+            for update in self.take_updates():
+                consume(update)
         self.control_transport.stop()
         self.control_connection.close()
-        self.connection.close()
         self.running = False
         self.started = False
         self.stopped = True
         if self.audio is not None:
             self.audio.close()
 
-    def _drain_updates(self, finished: threading.Event) -> None:
-        while True:
-            if not _connection_ready(self.connection):
-                if finished.wait(0.01):
-                    if not _connection_ready(self.connection):
+    @staticmethod
+    def _read_updates(
+        conn: connection.Connection,
+        received: Queue[source_messages.SourceUpdate | source_messages.SourceFailure],
+        finished: threading.Event,
+        cancelled: threading.Event,
+    ) -> None:
+        try:
+            while not cancelled.is_set():
+                if not conn.poll():
+                    if finished.wait(0.01) and not conn.poll():
                         return
-                continue
+                    continue
+                update = conn.recv()
+                while not cancelled.is_set():
+                    try:
+                        received.put(update, timeout=0.05)
+                        break
+                    except Full:
+                        continue
+        except (EOFError, OSError):
+            return
+        finally:
+            conn.close()
+
+    def _take_received(
+        self,
+    ) -> list[source_messages.SourceUpdate | source_messages.SourceFailure]:
+        updates = []
+        for _ in range(self.received.qsize()):
             try:
-                update = self.connection.recv()
-            except (EOFError, OSError):
+                update = self.received.get_nowait()
+            except Empty:
                 break
-            self.pending_updates.append(
-                cast(
-                    source_messages.SourceUpdate | source_messages.SourceFailure,
-                    update,
-                )
-            )
-            if isinstance(update, source_messages.SourceUpdate) and (
-                (update.frame_count or 0) > self.drain_progress_frame
-                or update.capture_complete
-            ):
+            updates.append(update)
+            if isinstance(update, source_messages.SourceFailure):
+                self.reported_failure = True
+                continue
+            self.last_received = update
+            if (
+                update.frame_count or 0
+            ) > self.drain_progress_frame or update.capture_complete:
                 self.drain_progress_frame = max(
                     self.drain_progress_frame, update.frame_count or 0
                 )
                 self.drain_progress_at = monotonic()
+        return updates
 
     def _record_exit_failure(self, forced: bool) -> None:
-        if any(
-            isinstance(update, source_messages.SourceFailure)
-            for update in self.pending_updates
-        ):
+        if self.reported_failure:
             return
         exitcode = self.process.exitcode
         unexpected_exit = exitcode not in (0, None)
         if not forced and not unexpected_exit:
             return
-        final_update = next(
-            (
-                update
-                for update in reversed(self.pending_updates)
-                if isinstance(update, source_messages.SourceUpdate)
-            ),
-            None,
-        )
+        final_update = self.last_received
         stop_kind = 'forced_termination' if forced else 'unexpected_exit'
         self.pending_updates.append(
             source_messages.SourceFailure(
@@ -404,6 +461,8 @@ class SourceProcess(Runnable):
         self,
     ) -> list[source_messages.SourceUpdate | source_messages.SourceFailure]:
         updates, self.pending_updates = self.pending_updates, []
+        if self.started:
+            updates.extend(self._take_received())
         return updates
 
 
@@ -453,13 +512,6 @@ def _run_source_recorder(
         update_connection.close()
         if not delivered:
             raise RuntimeError('Source updates could not be delivered before shutdown')
-
-
-def _connection_ready(conn: connection.Connection) -> bool:
-    try:
-        return conn.poll()
-    except OSError:
-        return False
 
 
 def _source_failure(

@@ -10,6 +10,7 @@ from time import perf_counter, sleep
 from typing import Any, cast
 
 import numpy as np
+from soundfile import SoundFileError
 from threa import Runnables
 from ufor.encoding import Format
 
@@ -120,8 +121,9 @@ class SourceControlApplier:
             for writer in recorder.channel_writers:
                 try:
                     writer.stop()
-                except OSError:
-                    writer.stop_after_write_error()
+                except (OSError, SoundFileError) as error:
+                    self.suspend_after_write_error(error)
+                    return
             recorder.file_events.remember_finished_files(recorder.channel_writers)
             files, file_records = recorder.file_events.new_files(
                 recorder.channel_writers, recorder.sample_bit_depth
@@ -185,7 +187,7 @@ class SourceControlApplier:
                     previous_writers, recorder.channel_writers, strict=True
                 ):
                     previous.replay_to(replacement)
-            except OSError as error:
+            except (OSError, SoundFileError) as error:
                 self.suspend_after_write_error(error)
                 return
             files, file_records = recorder.file_events.new_files(
@@ -211,7 +213,7 @@ class SourceControlApplier:
             )
         recorder.suspended_directory = None
 
-    def suspend_after_write_error(self, error: OSError) -> None:
+    def suspend_after_write_error(self, error: OSError | SoundFileError) -> None:
         recorder = self.recorder
         recorder.suspended_directory = recorder.session_directory
         for writer in recorder.channel_writers:
@@ -412,6 +414,13 @@ class SourceRecorder(Runnables):
                                 self.buffer.get_batch(self.batch_frames, block=False)
                             )
                     self.flush_pending_audio()
+                if self.writing_enabled:
+                    for writer in self.channel_writers:
+                        try:
+                            writer.stop()
+                        except (OSError, SoundFileError) as error:
+                            self.control.suspend_after_write_error(error)
+                            break
         self.file_events.remember_finished_files(self.channel_writers)
         files, records = self.file_events.new_files(
             self.channel_writers, self.sample_bit_depth
@@ -635,7 +644,7 @@ class SourceRecorder(Runnables):
                     or bool(update.status),
                     u.end_frame,
                 )
-        except OSError as error:
+        except (OSError, SoundFileError) as error:
             self.control.suspend_after_write_error(error)
             return
         self.writing_seconds += perf_counter() - write_started

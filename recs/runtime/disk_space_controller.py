@@ -1,6 +1,7 @@
 import shutil
 from collections.abc import Callable
 from pathlib import Path
+from time import monotonic
 
 from recs.base import times
 from recs.cfg.cfg import Cfg
@@ -46,7 +47,7 @@ class DiskSpaceController:
         self.refresh_recording_disk = refresh_recording_disk
 
     def monitor_disk_space(self) -> None:
-        now = times.timestamp()
+        now = monotonic()
         if not self.monitor.ready(now):
             return
         self.refresh_recording_disk()
@@ -164,7 +165,7 @@ class DiskSpaceController:
         )
         for source in self.devices.hardware.values():
             source.stop()
-            source.join()
+            source.join(consume=self.devices.receive_message)
         self.receive_pending_updates()
         self.finish_record()
         self.session.reset(self.session_start_time())

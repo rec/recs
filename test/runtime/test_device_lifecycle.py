@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
@@ -60,11 +60,21 @@ class ReapedSource:
     def is_alive(self) -> bool:
         return False
 
-    def join(self, timeout: float | None = None) -> None:
+    def join(
+        self,
+        timeout: float | None = None,
+        *,
+        consume: Callable[[SourceUpdate], None] | None = None,
+    ) -> None:
         self.started = False
+        if consume is not None:
+            for update in self.take_updates():
+                consume(update)
 
     def take_updates(self) -> list[SourceUpdate]:
-        return []
+        updates = self.connection.messages.copy()
+        self.connection.messages.clear()
+        return updates
 
 
 class FakePoller:

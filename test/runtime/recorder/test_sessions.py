@@ -613,11 +613,6 @@ def test_new_session_links_records_and_keeps_device_timeline(
 ) -> None:
     monkeypatch.setattr(recorder, 'DevicePoller', FakePoller)
     monkeypatch.setattr(recorder, 'SourceProcess', FakeSourceProcess)
-    monkeypatch.setattr(
-        recorder.connection,
-        'wait',
-        lambda connections, timeout: [c for c in connections if c.poll()],
-    )
     clock = [100.0]
     monkeypatch.setattr(recorder.times, 'timestamp', lambda: clock[0])
     rec = Recorder(Cfg(include=['Mic'], output_directory=str(tmp_path), silent=True))

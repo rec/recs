@@ -162,11 +162,6 @@ def test_calibrate_control_request_sets_channel_noise_floor(
 ) -> None:
     monkeypatch.setattr(recorder, 'DevicePoller', FakePoller)
     monkeypatch.setattr(recorder, 'SourceProcess', FakeSourceProcess)
-    monkeypatch.setattr(
-        recorder.connection,
-        'wait',
-        lambda c, timeout: [i for i in c if i.poll()],
-    )
     rec = Recorder(
         Cfg(
             include=['Mic'],

@@ -39,6 +39,40 @@ class FakeSocket:
         pass
 
 
+def test_failed_bind_closes_socket_and_disables_polling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class OccupiedSocket(FakeSocket):
+        closed = False
+
+        def bind(self, address: tuple[str, int]) -> None:
+            raise OSError('address already in use')
+
+        def close(self) -> None:
+            self.closed = True
+
+        def recvfrom(self, size: int) -> tuple[bytes, tuple[str, int]]:
+            pytest.fail('Polling must skip a socket after a failed bind')
+
+    sock = OccupiedSocket()
+    monkeypatch.setattr(recorder.socket, 'socket', lambda *args: sock)
+    warnings: list[str] = []
+    node = recorder.OscNodeRecorder(
+        recorder.config.Node(name='telemetry'),
+        tmp_path,
+        warnings.append,
+        lambda entry: None,
+        None,
+    )
+    try:
+        node.start()
+        node.poll()
+        assert sock.closed
+        assert warnings == ['OSC node telemetry start failed: address already in use']
+    finally:
+        node.stop()
+
+
 def test_osc_recorder_does_not_open_outputs_in_preview_mode(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

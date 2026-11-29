@@ -19,6 +19,7 @@ def test_disk_monitor_checks_mounts_only_when_poll_is_due(
     monkeypatch.setattr(recorder, 'SourceProcess', FakeSourceProcess)
     now = [10.0]
     monkeypatch.setattr(recorder.times, 'timestamp', lambda: now[0])
+    monkeypatch.setattr(disk_space_controller, 'monotonic', lambda: now[0])
     rec = Recorder(
         Cfg(output_directory=str(tmp_path), disk_poll_seconds=5, silent=True)
     )
@@ -34,6 +35,7 @@ def test_disk_monitor_checks_mounts_only_when_poll_is_due(
     assert checks == [rec.session_directory]
 
     now[0] = 15.0
+    monkeypatch.setattr(recorder.times, 'timestamp', lambda: -3600.0)
     rec._disk_space_controller.monitor_disk_space()
     assert checks == [rec.session_directory, rec.session_directory]
 
@@ -264,6 +266,7 @@ def test_disk_pause_resumes_on_removable_disk(
     )
     now = [1.0]
     monkeypatch.setattr(recorder.times, 'timestamp', lambda: now[0])
+    monkeypatch.setattr(disk_space_controller, 'monotonic', lambda: now[0])
     rec = Recorder(
         Cfg(
             disk_removable_emergency=['5'],

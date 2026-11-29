@@ -138,9 +138,14 @@ class OscNodeRecorder:
     def start(self) -> None:
         try:
             self.open_output(self.directory)
-            self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            self.socket.bind(('', self.node.bind_port))
-            self.socket.setblocking(False)
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                sock.bind(('', self.node.bind_port))
+                sock.setblocking(False)
+            except OSError:
+                sock.close()
+                raise
+            self.socket = sock
         except OSError as error:
             self._fail('start', str(error))
             return

@@ -24,6 +24,9 @@ from recs.runtime.source_process import SourceProcess
 def send_incomplete_final_update(
     update_connection: mp.connection.Connection, **kwargs: object
 ) -> None:
+    update_connection.send(
+        SourceUpdate(channels={}, files=[], frames=1, source_name='Mic')
+    )
     os.write(update_connection.fileno(), struct.pack('!i', 1_000_000) + b'x')
     time.sleep(10)
 
@@ -42,7 +45,14 @@ def test_join_can_terminate_a_child_during_a_partial_message(
     owner = SourceProcess(Cfg(), [Track(source, '1')], Path('session'))
     owner.start()
     try:
-        assert owner.connection.poll(10)
+        deadline = time.monotonic() + 10
+        updates = owner.take_updates()
+        while not updates and time.monotonic() < deadline:
+            time.sleep(0.01)
+            updates = owner.take_updates()
+        assert [u.frames for u in updates if isinstance(u, SourceUpdate)] == [1]
+        assert owner.take_updates() == []
+        assert owner.is_alive
         owner.join(timeout=0.1)
         assert not owner.is_alive
         failures = [u for u in owner.take_updates() if isinstance(u, SourceFailure)]
@@ -58,6 +68,9 @@ def send_large_final_update(
     update_connection: mp.connection.Connection, **kwargs: object
 ) -> None:
     update_connection.send(
+        SourceUpdate(channels={}, files=[], frames=1, source_name='Mic')
+    )
+    update_connection.send(
         SourceUpdate(
             channels={},
             files=[],
@@ -72,6 +85,7 @@ def test_join_drains_large_final_update_before_waiting_for_child_exit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(source_process, 'mp', mp.get_context('spawn'))
+    monkeypatch.setattr(source_process, 'MAX_RECEIVED_UPDATES', 1)
     monkeypatch.setattr(source_process, '_run_source_recorder', send_large_final_update)
     source = InputDevice(
         {'default_samplerate': 48_000, 'max_input_channels': 1, 'name': 'Mic'}
@@ -79,14 +93,12 @@ def test_join_drains_large_final_update_before_waiting_for_child_exit(
     owner = SourceProcess(Cfg(), [Track(source, '1')], Path('session'))
     owner.start()
     try:
-        assert owner.connection.poll(10)
-        owner.join(timeout=2)
-        updates = owner.take_updates()
+        updates: list[SourceUpdate | SourceFailure] = []
+        owner.join(timeout=2, consume=updates.append)
         assert owner.process.exitcode == 0
-        assert len(updates) == 1
-        assert isinstance(updates[0], SourceUpdate)
-        assert updates[0].buffer_warnings == ['final update ' * 100_000]
-        assert updates[0].frames == 48_000
+        assert [u.frames for u in updates if isinstance(u, SourceUpdate)] == [1, 48_000]
+        assert isinstance(updates[-1], SourceUpdate)
+        assert updates[-1].buffer_warnings == ['final update ' * 100_000]
         assert not owner.is_alive
     finally:
         if owner.is_alive:

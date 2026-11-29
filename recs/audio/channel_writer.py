@@ -10,7 +10,7 @@ from threading import Lock
 from typing import Any, override
 
 from numpy.typing import NDArray
-from soundfile import SoundFile
+from soundfile import SoundFile, SoundFileError
 from threa import Runnable
 from ufor.encoding import Format
 from ufor.recording import AudioSpan
@@ -193,6 +193,8 @@ class ChannelWriter(Runnable):
     @override
     def stop(self) -> None:
         with self._lock:
+            if self.stopped:
+                return
             self.running = False
             self._write_and_close(stopping=True)
             self.stopped = True
@@ -202,7 +204,7 @@ class ChannelWriter(Runnable):
             self.running = False
             sfs, self._sfs = self._sfs, ()
             for sf in sfs:
-                with contextlib.suppress(OSError, RuntimeError):
+                with contextlib.suppress(OSError, SoundFileError):
                     sf.close()
             self.stopped = True
 
@@ -236,17 +238,20 @@ class ChannelWriter(Runnable):
         sfs, self._sfs = self._sfs, ()
         self._last_flush_time = None
         self._frames_since_flush = 0
-        for sf in sfs:
-            if (
-                self.times.record_everything
-                or Path(sf.name) in self._retained_files
-                or (sf.frames and sf.frames >= self.times.shortest_file_time)
-            ):
+        for index, sf in enumerate(sfs):
+            try:
+                retain = (
+                    self.times.record_everything
+                    or Path(sf.name) in self._retained_files
+                    or (sf.frames and sf.frames >= self.times.shortest_file_time)
+                )
                 sf.close()
+            except (OSError, SoundFileError):
+                self._sfs = sfs[index:]
+                raise
+            if retain:
                 self.finished_files.add(Path(sf.name))
             else:
-                with contextlib.suppress(OSError, RuntimeError):
-                    sf.close()
                 with contextlib.suppress(OSError):
                     Path(sf.name).unlink()
                 self._discard_file(Path(sf.name))

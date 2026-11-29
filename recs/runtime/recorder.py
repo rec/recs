@@ -4,7 +4,6 @@ import sys
 import uuid
 from collections.abc import Iterator, Sequence
 from contextlib import suppress
-from multiprocessing import connection
 from pathlib import Path
 from time import monotonic
 from typing import cast
@@ -207,7 +206,7 @@ class Recorder(Runnables):
             self.cfg,
             self._devices.hardware,
             self._control.track_for_channel,
-            self._receive_connection,
+            self._devices.wait_for_updates,
             self._record_event,
             self._control.set_cfg_value,
         )
@@ -431,17 +430,11 @@ class Recorder(Runnables):
                     if self._done(sources):
                         break
 
-                    connections = [source.connection for source in sources]
-                    if not connections:
-                        times.sleep(POLL_TIMEOUT)
-                        continue
-                    for c in connection.wait(connections, timeout=POLL_TIMEOUT):
-                        self._receive_connection(cast(connection.Connection, c))
+                    self._devices.wait_for_updates(POLL_TIMEOUT)
             finally:
                 for source in self._devices.hardware.values():
                     source.stop()
-                for source in self._devices.hardware.values():
-                    source.join()
+                self._devices.join_hardware()
 
     def _done(self, sources: Sequence[SourceProcess]) -> bool:
         if self._devices.files and not self._devices.hardware:
@@ -508,14 +501,7 @@ class Recorder(Runnables):
         self._devices.set_writing_enabled(False)
         deadline = monotonic() + external_ipc.EXTERNAL_RESPONSE_TIMEOUT
         while not self._devices.writing_is_suspended:
-            connections = [
-                source.connection
-                for source in self._devices.sources.values()
-                if source.is_alive
-            ]
-            if connections:
-                for conn in connection.wait(connections, timeout=POLL_TIMEOUT):
-                    self._receive_connection(cast(connection.Connection, conn))
+            self._devices.wait_for_updates(POLL_TIMEOUT)
             if monotonic() >= deadline:
                 self._devices.set_writing_enabled(True)
                 self._card_replacement.active = False
@@ -583,14 +569,7 @@ class Recorder(Runnables):
         self._devices.set_writing_enabled(False)
         deadline = monotonic() + external_ipc.EXTERNAL_RESPONSE_TIMEOUT
         while not self._devices.writing_is_suspended:
-            connections = [
-                source.connection
-                for source in self._devices.sources.values()
-                if source.is_alive
-            ]
-            if connections:
-                for conn in connection.wait(connections, timeout=POLL_TIMEOUT):
-                    self._receive_connection(cast(connection.Connection, conn))
+            self._devices.wait_for_updates(POLL_TIMEOUT)
             if monotonic() >= deadline:
                 self._devices.set_writing_enabled(True)
                 raise RecsError(f'Timed out closing audio files for {operation}')
@@ -720,9 +699,6 @@ class Recorder(Runnables):
             self.external.publish_event(
                 'playback_state', **state.model_dump(exclude={'type'})
             )
-
-    def _receive_connection(self, conn: connection.Connection) -> bool:
-        return self._devices.receive_connection(conn)
 
     def _receive_source_message(self, message: SourceUpdate | SourceFailure) -> None:
         self._devices.receive_message(message)
