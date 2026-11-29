@@ -1,11 +1,13 @@
 """Convert historical v3 journals while preserving media and original evidence."""
 
 import hashlib
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
 import tyro
 from pydantic import BaseModel
+from reccy.runtime.files import atomic_output
 from ufor.assets import RelativeFileLocation
 from ufor.codec import parse_score, score_toml
 
@@ -42,9 +44,6 @@ def migrate_session(
     report_path = root / 'migration/report.json'
     if not snapshot.parent.resolve().is_relative_to(root):
         raise RecsError('Migration directory escapes the session directory')
-    for path in (output, snapshot, report_path):
-        if path.exists():
-            raise RecsError(f'Migration output already exists: {path}')
     document, notes = prepare_legacy_recording(journal, paths_relative_to)
     # No writes occur until every referenced finished payload has been verified.
     verification = verify_recording(document, root)
@@ -54,9 +53,6 @@ def migrate_session(
         raise RecsError(
             'Session record changed during migration; retry after capture stops'
         )
-    snapshot.parent.mkdir(exist_ok=True)
-    with snapshot.open('xb') as target:
-        target.write(original)
     document = document.model_copy(
         update={
             'assets': [
@@ -73,16 +69,45 @@ def migrate_session(
             ]
         }
     )
-    with output.open('x') as target:
-        target.write(score_toml(document))
-    restored = parse_score(output.read_text())
-    if (
-        restored != document
-        or journal.read_bytes() != original
-        or snapshot.read_bytes() != original
-    ):
-        raise RecsError('Written migration differs from the verified source')
     verification = verification.model_copy(update={'notes': notes})
-    with report_path.open('x') as target:
-        target.write(verification.model_dump_json(indent=2) + '\n')
+    report = (verification.model_dump_json(indent=2) + '\n').encode()
+    encoded = score_toml(document).encode()
+    for path, data in ((snapshot, original), (report_path, report), (output, encoded)):
+        _matching_output(path, data)
+
+    def verify_document(staged: Path) -> None:
+        if (
+            parse_score(staged.read_text()) != document
+            or journal.read_bytes() != original
+            or snapshot.read_bytes() != original
+        ):
+            raise RecsError('Written migration differs from the verified source')
+
+    _publish(snapshot, original)
+    _publish(report_path, report)
+    _publish(output, encoded, verify_document)
     return output, verification
+
+
+def _matching_output(path: Path, data: bytes) -> bool:
+    if path.is_symlink() or (
+        path.exists() and (not path.is_file() or path.read_bytes() != data)
+    ):
+        raise RecsError(
+            f'Migration output already exists with different contents: {path}'
+        )
+    return path.exists()
+
+
+def _publish(
+    path: Path, data: bytes, verify: Callable[[Path], None] | None = None
+) -> None:
+    if _matching_output(path, data):
+        if verify is not None:
+            verify(path)
+        return
+    with atomic_output(path, sync=True) as temporary:
+        temporary.write_bytes(data)
+        if verify is not None:
+            verify(temporary)
+        _matching_output(path, data)

@@ -168,6 +168,16 @@ def read_entries(
     return entries, errors
 
 
+def has_truncated_json_tail(path: Path, errors: list[str]) -> bool:
+    if len(errors) != 1 or 'truncated final line' not in errors[0]:
+        return False
+    try:
+        json.loads(path.read_text().splitlines()[-1])
+    except json.JSONDecodeError:
+        return True
+    return False
+
+
 def _parse_entry(
     line: str,
 ) -> Record:

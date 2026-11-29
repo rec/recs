@@ -19,9 +19,9 @@ An explicitly configured audio blocksize overrides that fake callback size.
 This exercises capture queues, detection, per-source child processes, writers,
 and encoding. Signal generation itself also appears in the profile. It does not simulate hardware overruns, driver callback variation,
 clock drift, disconnects, or silent-channel workloads. Device/channel selection
-and other recording options still apply. Fake input can write real recordings;
-use `--dry-run` to measure detection without file output, or select an output
-location with `--output-directory` for writer/encoder profiling.
+and other recording options still apply. Fake input writes recordings under the
+profile run's `recordings/` directory by default. Use `--dry-run` to measure
+detection without file output or `--output-directory` to choose where to write.
 
 Each invocation prints a unique `recs-profile-*` directory in the current
 working directory. Tachyon writes HTML flame graphs there, including separate

@@ -25,6 +25,8 @@ MAX_FILE_BYTES = 64 * 1024 * 1024
 MAX_PACKETS_PER_POLL = 256
 MAX_RESOLVE_BACKOFF_SECONDS = 30.0
 MAX_CARD_REPLACE_EVENTS = 4096
+MAX_CARD_REPLACE_BYTES = 8 * 1024 * 1024
+DECODED_MESSAGES = TypeAdapter(list[OscMessage | OscDecodeError])
 
 
 class OscRecorder(Runnable):
@@ -126,9 +128,8 @@ class OscNodeRecorder:
         self.last_error: str | None = None
         self.next_polls: list[float] = []
         self.next_subscriptions: list[float] = []
-        self.card_replace_backlog: deque[OscEvent] = deque(
-            maxlen=MAX_CARD_REPLACE_EVENTS
-        )
+        self.card_replace_backlog: deque[tuple[OscEvent, int]] = deque()
+        self.card_replace_bytes = 0
         self.card_replace_dropped = 0
         self.card_replace_paused = False
         self.resolving = False
@@ -209,8 +210,6 @@ class OscNodeRecorder:
                 return
             self.inbound_count += 1
             self.last_packet_time = times.timestamp()
-            decoded = codec.decode_packet(data)
-            self.decode_error_count += sum('error' in message for message in decoded)
             self._capture(data, 'in', source, received_tick)
 
     def status(self) -> dict[str, object]:
@@ -258,9 +257,10 @@ class OscNodeRecorder:
     def open_session(self, session_directory: Path) -> None:
         self.card_replace_paused = False
         self.open_output(session_directory)
-        for record in self.card_replace_backlog:
+        for record, _ in self.card_replace_backlog:
             self._write_event(record)
         self.card_replace_backlog.clear()
+        self.card_replace_bytes = 0
         self._report_card_replace_drops()
 
     def _report_card_replace_drops(self) -> None:
@@ -344,6 +344,11 @@ class OscNodeRecorder:
         tick: int,
         reason: str | None = None,
     ) -> None:
+        decoded = DECODED_MESSAGES.validate_python(codec.decode_packet(data))
+        if direction == 'in':
+            self.decode_error_count += sum(
+                isinstance(m, OscDecodeError) for m in decoded
+            )
         event = OscEvent(
             tick=tick,
             ordinal=self.ordinal,
@@ -351,28 +356,37 @@ class OscNodeRecorder:
             direction=direction,
             source_time=timestamp_to_json(times.timestamp()),
             endpoint=Endpoint(host=endpoint[0], port=endpoint[1]),
-            decoded=TypeAdapter(list[OscMessage | OscDecodeError]).validate_python(
-                codec.decode_packet(data)
-            ),
+            decoded=decoded,
             reason=reason,
         )
         self.ordinal += 1
         self._write_event(event)
 
     def _write_event(self, event: OscEvent) -> None:
+        size = len(event.model_dump_json(exclude_none=True).encode()) + 1
         if self.card_replace_paused:
-            if len(self.card_replace_backlog) == MAX_CARD_REPLACE_EVENTS:
-                self.card_replace_dropped += 1
-                if self.card_replace_dropped == 1:
-                    self.warning(
-                        f'OSC node {self.node.name}: card-replacement buffer full; '
-                        'dropping oldest events'
-                    )
-            self.card_replace_backlog.append(event)
+            dropped = 0
+            if size > MAX_CARD_REPLACE_BYTES:
+                dropped = 1
+            else:
+                while (
+                    len(self.card_replace_backlog) >= MAX_CARD_REPLACE_EVENTS
+                    or self.card_replace_bytes + size > MAX_CARD_REPLACE_BYTES
+                ):
+                    _, discarded_size = self.card_replace_backlog.popleft()
+                    self.card_replace_bytes -= discarded_size
+                    dropped += 1
+                self.card_replace_backlog.append((event, size))
+                self.card_replace_bytes += size
+            if dropped and not self.card_replace_dropped:
+                self.warning(
+                    f'OSC node {self.node.name}: card-replacement buffer full; '
+                    'dropping events'
+                )
+            self.card_replace_dropped += dropped
             return
         if self.writer is None:
             return
-        size = len(event.model_dump_json(exclude_none=True).encode()) + 1
         try:
             if self.bytes_written and self.bytes_written + size > MAX_FILE_BYTES:
                 self.close_output()

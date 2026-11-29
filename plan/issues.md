@@ -387,8 +387,18 @@ Issues 17–20 are implemented. Failed OSC socket setup closes the socket. Nativ
 SoundFile errors share the audio suspension and recovery path. The recorder now
 consumes complete messages from one bounded FIFO per source during capture,
 calibration, card replacement, and shutdown. Each reader waits for queue space.
-Disk polling and disk write-rate sampling use monotonic time. Issues 21–30
-remain open.
+Disk polling and disk write-rate sampling use monotonic time.
+
+Issues 21–29 are implemented. Migration publishes the verified recording document
+last and reuses matching outputs on retry. Offset preserves the original migration
+snapshot byte for byte, points the recording document at the corrected session
+journal, and checkpoints a separate progress file. Session names advance past
+collisions, including dangling links. OSC validates endpoints and argument ranges
+before capture, decodes each packet once, and limits the card-replacement queue to
+4,096 events and 8 MiB of serialized event data. Writers split at the remaining
+frame capacity. Fake capture defaults to the profile directory. Session finish
+reports journal completion, final sync, and finalization separately. Issue 30
+remains open.
 
 | # | Priority | Finding and proposed resolution |
 | --- | --- | --- |

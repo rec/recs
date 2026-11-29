@@ -51,7 +51,12 @@ def test_profile_launch_preserves_arguments_and_follows_workers(
     executable, command, environment = calls[0]
     assert executable == sys.executable
     assert '--subprocesses' in command and '--all-threads' in command
-    assert command[-4:] == ['recs', '--profile-fake=18:10', '-t', '2']
+    assert command[-6:-2] == ['recs', '--profile-fake=18:10', '-t', '2']
+    assert command[-2] == '--output-directory'
+    assert (
+        Path(command[-1])
+        == Path(command[command.index('-o') + 1]).parent / 'recordings'
+    )
     assert environment[profile_devices.FAKE_DEVICES_ENV] == '18:10'
     assert environment[profiling.ACTIVE_ENV] == '1'
     calls.clear()

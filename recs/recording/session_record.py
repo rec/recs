@@ -261,17 +261,21 @@ class SessionRecordWriter:
         if sync or time.monotonic() - self.last_sync >= self.sync_interval:
             self.sync()
 
-    def close(self) -> None:
-        self.sync()
-        self.fp.close()
+    def close(self) -> bool:
+        try:
+            synced = self.sync()
+        finally:
+            self.fp.close()
+        return synced
 
-    def sync(self) -> None:
+    def sync(self) -> bool:
         try:
             os.fsync(self.fp.fileno())
         except OSError as e:
             self.errors.append(f'Cannot sync record {self.path}: {e}')
-        else:
-            self.last_sync = time.monotonic()
+            return False
+        self.last_sync = time.monotonic()
+        return True
 
     def take_errors(self) -> list[str]:
         errors, self.errors = self.errors, []

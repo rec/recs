@@ -36,6 +36,28 @@ from test.runtime.recorder.fakes import (
 )
 
 
+def test_session_path_skips_dangling_symlink(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mock_devices: None
+) -> None:
+    monkeypatch.setattr(recorder, 'DevicePoller', FakePoller)
+    monkeypatch.setattr(recorder, 'SourceProcess', FakeSourceProcess)
+    rec = Recorder(Cfg(output_directory=str(tmp_path), record_midi=False))
+    collision = rec.session_directory
+    collision.parent.mkdir(parents=True)
+    try:
+        collision.symlink_to(tmp_path / 'missing', target_is_directory=True)
+    except OSError as error:
+        pytest.skip(f'Cannot create a directory symlink: {error}')
+
+    rec._start_record()
+    try:
+        assert rec.session_directory == collision.with_name(f'{collision.name}_1')
+        assert collision.is_symlink()
+        assert (rec.session_directory / 'session-record.jsonl').is_file()
+    finally:
+        rec._finish_record()
+
+
 def test_slow_device_clock_reports_once_per_session(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,

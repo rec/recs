@@ -155,13 +155,13 @@ def windows_record_disks() -> list[Path]:
 
 
 def available_directory(path: Path) -> Path:
-    if not path.exists():
+    if not path.exists() and not path.is_symlink():
         return path
 
     index = 1
     while True:
         candidate = path.with_name(f'{path.name}_{index}')
-        if not candidate.exists():
+        if not candidate.exists() and not candidate.is_symlink():
             return candidate
         index += 1
 

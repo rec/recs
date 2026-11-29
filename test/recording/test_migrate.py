@@ -17,6 +17,7 @@ from recs.recording import legacy
 from recs.recording.files import asset_path, sealed_asset, verify_recording
 from recs.recording.legacy_finalize import prepare_legacy_recording
 from recs.recording.migrate import migrate_session
+from recs.recording.offset import offset_sessions
 
 
 @pytest.fixture
@@ -118,8 +119,46 @@ def test_migration_preserves_payloads_and_native_gap_positions(
         session / 'session-record.jsonl'
     ).read_bytes()
     assert legacy.read(session / 'session-record.jsonl').duration_seconds == 3
-    with pytest.raises(RecsError, match='already exists'):
-        migrate_session(session)
+    assert migrate_session(session) == (path, report)
+
+
+def test_migration_retry_publishes_document_last(
+    session: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    replace = Path.replace
+
+    def interrupt(source: Path, target: Path) -> Path:
+        if target.name == 'recording.toml':
+            raise OSError('interrupted publication')
+        return replace(source, target)
+
+    with monkeypatch.context() as patches:
+        patches.setattr(Path, 'replace', interrupt)
+        with pytest.raises(OSError, match='interrupted publication'):
+            migrate_session(session)
+    assert not (session / 'recording.toml').exists()
+    snapshot = session / 'migration/session-record-v3.jsonl'
+    assert snapshot.read_bytes() == (session / 'session-record.jsonl').read_bytes()
+    path, _ = migrate_session(session)
+    assert path.is_file()
+
+
+def test_offset_preserves_migration_evidence(session: Path) -> None:
+    path, _ = migrate_session(session)
+    snapshot = session / 'migration/session-record-v3.jsonl'
+    original = snapshot.read_bytes()
+    for _ in range(2):
+        assert offset_sessions(session, 60) == [(session, session)]
+    document = parse_score(path.read_text())
+    assert isinstance(document, RecordingScore)
+    journal = next(a for a in document.assets if a.name == document.body.journal)
+    assert asset_path(journal) == 'session-record.jsonl'
+    assert snapshot.read_bytes() == original
+    assert (
+        legacy.read(session / 'session-record.jsonl').started_at
+        == '2026-09-04T12:02:00Z'
+    )
+    assert verify_recording(document, session).audio_frames == 48000
 
 
 def test_changed_media_fails_verification(session: Path) -> None:
@@ -201,6 +240,10 @@ def test_unfinished_files_and_torn_tail_remain_visibly_open(session: Path) -> No
     assert isinstance(restored, RecordingScore)
     assert restored.body.state == 'open'
     assert any('truncated final line' in n for n in report.notes)
+    original = path.read_bytes()
+    offset_sessions(session, 60)
+    assert (session / 'migration/session-record-v3.jsonl').read_bytes() == original
+    assert not legacy.read(path).errors
 
 
 @pytest.mark.parametrize('bad_line', ['{"type": "footer"}\n', '{"type":\n{}\n'])

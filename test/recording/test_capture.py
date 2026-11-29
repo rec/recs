@@ -261,6 +261,25 @@ def test_session_retains_only_recent_finalization_errors(
     assert session.record_errors[-1] == 'Cannot finish recording: disk full'
 
 
+def test_failed_final_sync_is_reported_and_skips_finalization(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = RecordingSession('sync-failure', 0.0, finalize_on_shutdown=True)
+    session.start(tmp_path / 'session-record.jsonl', enabled=True)
+
+    def fail_sync(fd: int) -> None:
+        raise OSError('sync failed')
+
+    monkeypatch.setattr(session_record.os, 'fsync', fail_sync)
+    result = session.finish(1.0)
+
+    assert result.journal_completed is True
+    assert result.final_sync_succeeded is False
+    assert result.finalized is None
+    assert not (tmp_path / 'recording.toml').exists()
+    assert any('sync failed' in e for e in session.record_errors)
+
+
 def _audio(
     session: RecordingSession,
     directory: Path,
@@ -555,7 +574,7 @@ def test_default_shutdown_only_closes_the_capture_journal(
         patch.setattr(finalize, 'verify_events', forbidden)
         patch.setattr(finalize, 'read_capture_entries', forbidden)
         patch.setattr(recording_session, 'finalize_recording', forbidden)
-        assert session.finish(4.0)
+        assert session.finish(4.0).journal_completed is True
 
     assert session.record_errors == []
     assert not (tmp_path / 'recording.toml').exists()
@@ -616,12 +635,12 @@ def test_shutdown_with_finalization_does_not_overwrite_another_session_index(
 ) -> None:
     first = RecordingSession('first', 0.0, finalize_on_shutdown=True)
     first.start(tmp_path / 'session-record.jsonl', enabled=True)
-    assert first.finish(1.0)
+    assert first.finish(1.0).finalized is True
     original = (tmp_path / 'recording.toml').read_bytes()
     second = RecordingSession('second', 2.0, finalize_on_shutdown=True)
     second.start(tmp_path / 'session-record.jsonl', enabled=True)
 
-    assert not second.finish(3.0)
+    assert second.finish(3.0).finalized is False
 
     assert (tmp_path / 'recording.toml').read_bytes() == original
     assert any('Cannot finalize recording' in e for e in second.record_errors)

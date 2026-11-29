@@ -763,14 +763,14 @@ class Recorder(Runnables):
 
     def _start_record(self) -> None:
         if self.cfg.general.writes_files:
-            directory = self.session_directory
+            base = directory = self.session_directory
+            index = 0
             while True:
                 try:
                     directory.mkdir(parents=True, exist_ok=False)
                 except FileExistsError:
-                    directory = recording_paths.available_directory(
-                        self.session_directory
-                    )
+                    index += 1
+                    directory = base.with_name(f'{base.name}_{index}')
                 else:
                     break
             if directory != self.session_directory:

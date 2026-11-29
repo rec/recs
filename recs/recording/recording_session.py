@@ -1,7 +1,7 @@
 from pathlib import Path
 from time import monotonic_ns
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from soundfile import SoundFileError
 from ufor.events import KeyEvent
 from ufor.recording import AudioSpan
@@ -15,6 +15,12 @@ from recs.recording.events import EventWriter, host_clock_observation
 from recs.recording.finalize import finalize_recording
 
 MAX_RECORD_ERRORS = 256
+
+
+class FinishResult(BaseModel, frozen=True):
+    journal_completed: bool | None = None
+    final_sync_succeeded: bool | None = None
+    finalized: bool | None = None
 
 
 class RecordingSession:
@@ -61,11 +67,12 @@ class RecordingSession:
         self.continued_from = None
         self.write(host_clock_observation())
 
-    def finish(self, timestamp: float) -> bool:
+    def finish(self, timestamp: float) -> FinishResult:
         if self.record_writer is None:
-            return False
+            return FinishResult()
         writer = self.record_writer
         completed = False
+        synced = None
         try:
             if self.key_writer is not None:
                 self.write(self.key_writer.finish())
@@ -91,23 +98,26 @@ class RecordingSession:
                     completed = False
                 self.key_writer = None
             try:
-                writer.close()
+                synced = writer.close()
             except OSError as error:
                 self.record_errors.append(f'Cannot close record: {error}')
                 completed = False
             self.record_errors.extend(writer.take_errors())
             self.record_writer = None
-        if not completed or not self.finalize_on_shutdown:
-            self.record_errors = self.record_errors[-MAX_RECORD_ERRORS:]
-            return completed
-        finalized = False
-        try:
-            finalize_recording(writer.path)
-            finalized = True
-        except (OSError, RecsError, SoundFileError, ValidationError) as error:
-            self.record_errors.append(f'Cannot finalize recording: {error}')
+        finalized = None
+        if completed and synced and self.finalize_on_shutdown:
+            try:
+                finalize_recording(writer.path)
+                finalized = True
+            except (OSError, RecsError, SoundFileError, ValidationError) as error:
+                finalized = False
+                self.record_errors.append(f'Cannot finalize recording: {error}')
         self.record_errors = self.record_errors[-MAX_RECORD_ERRORS:]
-        return finalized
+        return FinishResult(
+            journal_completed=completed,
+            final_sync_succeeded=synced,
+            finalized=finalized,
+        )
 
     def record_file_finished(self, path: Path) -> None:
         if path in self.finished_files or path not in self.files:

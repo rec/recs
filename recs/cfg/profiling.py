@@ -45,4 +45,6 @@ def launch(cfg: Cfg) -> None:
         'recs',
         *sys.argv[1:],
     ]
+    if cfg.general.profile_fake is not None and not cfg.directory.output_directory:
+        command.extend(['--output-directory', str(output / 'recordings')])
     os.execve(sys.executable, command, env)

@@ -296,8 +296,10 @@ def test_resume_after_move_before_checkpoint(
         offset_sessions(tmp_path, 60)
     monkeypatch.setattr(Path, 'rename', rename)
     manifest = next(tmp_path.glob('recs-offset-*/offset.json'))
+    original_plan = manifest.read_bytes()
     changes = resume_offset(manifest)
     assert resume_offset(manifest) == changes
+    assert manifest.read_bytes() == original_plan
     destination = changes[0][1]
     assert next(destination.rglob('*.wav')).read_bytes() == media
     assert not read_entries(destination / 'session-record.jsonl')[1]

@@ -12,13 +12,13 @@ from typing import Any, override
 from numpy.typing import NDArray
 from soundfile import SoundFile, SoundFileError
 from threa import Runnable
-from ufor.encoding import Format
+from ufor.encoding import Format, Subtype
 from ufor.recording import AudioSpan
 from ufor.time import TickRange
 
 from recs.base.memory import array_owners_bytes
 from recs.base.state import ChannelState
-from recs.base.types import SDTYPE, Active, SdType
+from recs.base.types import Active
 from recs.cfg import path_pattern, time_settings, track_names
 from recs.cfg.cfg import Cfg
 from recs.cfg.file_source import FileSource
@@ -35,10 +35,14 @@ URL = 'https://github.com/rec/recs'
 BUFFER = 0x80
 MAX_WAV_SIZE = 0x1_0000_0000 - BUFFER
 
-ITEMSIZE = {
-    SdType.float32: 4,
-    SdType.int16: 2,
-    SdType.int32: 4,
+WAV_SAMPLE_BYTES = {
+    Subtype.pcm_s8: 1,
+    Subtype.pcm_u8: 1,
+    Subtype.pcm_16: 2,
+    Subtype.pcm_24: 3,
+    Subtype.pcm_32: 4,
+    Subtype.float: 4,
+    Subtype.double: 8,
 }
 
 
@@ -116,7 +120,6 @@ class ChannelWriter(Runnable):
             self.formats = [track.source.format]
 
         subtype = cfg.audio.subtype
-        sdtype = cfg.audio.sdtype or SDTYPE
 
         self.files_written = file_list.FileList()
         self.created_files: list[Path] = []
@@ -131,7 +134,7 @@ class ChannelWriter(Runnable):
         self._retained_files: set[Path] = set()
         self.discarded_files: set[Path] = set()
         self.discarded_spans: list[AudioSpan] = []
-        self.frame_size = ITEMSIZE[sdtype] * len(track.channels)
+        self.frame_size = 0
         self.longest_file_frames = _longest_file_frames(times)
 
         opener = partial(
@@ -264,7 +267,10 @@ class ChannelWriter(Runnable):
         metadata = {'date': date, 'software': URL, 'tracknumber': str(index)}
         metadata |= self.metadata
 
-        self.bytes_in_file = max(header_size(metadata, f) for f in self.formats)
+        # libsndfile may add chunks such as FACT and PEAK for floating-point WAV.
+        self.bytes_in_file = (
+            header_size(metadata, Format.wav) + BUFFER if self.largest_file_size else 0
+        )
         self.frames_in_file = 0
 
         if name := track_names.track_name(self.track_names, self.track):
@@ -282,6 +288,12 @@ class ChannelWriter(Runnable):
                 cleanup.callback(Path(sf.name).unlink, missing_ok=True)
                 cleanup.callback(sf.close)
                 sfs.append(sf)
+                if opener.format == Format.wav:
+                    self.frame_size = (
+                        WAV_SAMPLE_BYTES.get(sf.subtype.lower(), 8) * sf.channels
+                    )
+                    if self.largest_file_size:
+                        self.bytes_in_file += 8 * sf.channels
             cleanup.pop_all()
         paths = [Path(sf.name) for sf in sfs]
         self.file_start_frames.update(dict.fromkeys(paths, start_frame))
@@ -424,59 +436,70 @@ class ChannelWriter(Runnable):
         trigger_frame: int | None = None,
         retain_short: bool = False,
     ) -> None:
-        for b in blox:
-            self._remember_recovery_block(b)
-            # Check if this block will overrun the file size or length
-            remains: list[int] = []
+        for block in blox:
+            self._remember_recovery_block(block)
+            remaining = block
+            while len(remaining):
+                if self._sfs and self._file_capacity(len(remaining)) <= 0:
+                    self._close()
+                if not self._sfs:
+                    self._sfs = self._open(
+                        remaining.start_frame, remaining.timestamp, trigger_frame
+                    )
+                    trigger_frame = None
+                count = self._file_capacity(len(remaining))
+                if count <= 0:
+                    raise ValueError('Audio file header leaves no room for samples')
+                if retain_short:
+                    self._retained_files.update(Path(sf.name) for sf in self._sfs)
+                if count == len(remaining):
+                    self._write_piece(remaining)
+                    break
+                self._write_piece(remaining[:count])
+                remaining = remaining[count:]
 
-            if self.longest_file_frames:
-                remains.append(self.longest_file_frames - self.frames_in_file)
+    def _file_capacity(self, requested: int) -> int:
+        if self.longest_file_frames:
+            requested = min(requested, self.longest_file_frames - self.frames_in_file)
+        if self.largest_file_size:
+            available = self.largest_file_size - self.bytes_in_file
+            requested = min(requested, available // self.frame_size)
+        return requested
 
-            if self._sfs and self.largest_file_size:
-                file_bytes = self.largest_file_size - self.bytes_in_file
-                remains.append(file_bytes // self.frame_size)
-
-            if remains and min(remains) <= len(b):
-                self._close()
-
-            if not self._sfs:
-                self._sfs = self._open(b.start_frame, b.timestamp, trigger_frame)
-                trigger_frame = None
-            if retain_short:
-                self._retained_files.update(Path(sf.name) for sf in self._sfs)
-            for sf in self._sfs:
-                start = time.monotonic()
-                sf.write(b.block)
-                self.max_write_seconds = max(
-                    self.max_write_seconds, time.monotonic() - start
+    def _write_piece(self, b: TimedBlock) -> None:
+        for sf in self._sfs:
+            start = time.monotonic()
+            sf.write(b.block)
+            self.max_write_seconds = max(
+                self.max_write_seconds, time.monotonic() - start
+            )
+            spans = self.file_spans[Path(sf.name)]
+            if spans and spans[-1].start + spans[-1].count == b.start_frame:
+                spans[-1] = spans[-1].model_copy(
+                    update={'count': spans[-1].count + len(b)}
                 )
-                spans = self.file_spans[Path(sf.name)]
-                if spans and spans[-1].start + spans[-1].count == b.start_frame:
-                    spans[-1] = spans[-1].model_copy(
-                        update={'count': spans[-1].count + len(b)}
+            else:
+                spans.append(
+                    AudioSpan(
+                        asset_start=self.frames_in_file,
+                        start=b.start_frame,
+                        count=len(b),
                     )
-                else:
-                    spans.append(
-                        AudioSpan(
-                            asset_start=self.frames_in_file,
-                            start=b.start_frame,
-                            count=len(b),
-                        )
-                    )
-            end_frame = b.start_frame + len(b)
-            end_timestamp = b.timestamp + len(b) / self.track.source.samplerate
-            self.file_end_frames.update(
-                dict.fromkeys((Path(sf.name) for sf in self._sfs), end_frame)
-            )
-            self.file_end_timestamps.update(
-                dict.fromkeys((Path(sf.name) for sf in self._sfs), end_timestamp)
-            )
+                )
+        end_frame = b.start_frame + len(b)
+        end_timestamp = b.timestamp + len(b) / self.track.source.samplerate
+        self.file_end_frames.update(
+            dict.fromkeys((Path(sf.name) for sf in self._sfs), end_frame)
+        )
+        self.file_end_timestamps.update(
+            dict.fromkeys((Path(sf.name) for sf in self._sfs), end_timestamp)
+        )
 
-            self.frames_in_file += len(b)
-            self.frames_written += len(b)
-            self.bytes_in_file += len(b) * self.frame_size
-            self._frames_since_flush += len(b)
-            self._flush_if_due()
+        self.frames_in_file += len(b)
+        self.frames_written += len(b)
+        self.bytes_in_file += len(b) * self.frame_size
+        self._frames_since_flush += len(b)
+        self._flush_if_due()
 
     def retained_audio_bytes(self) -> dict[str, int]:
         return {

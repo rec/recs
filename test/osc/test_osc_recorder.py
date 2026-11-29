@@ -398,15 +398,20 @@ bind_port = 7000
     assert lines[0]['decoded'] == [{'path': '/level', 'types': 'f', 'args': [0.5]}]
 
 
+@pytest.mark.parametrize(
+    ('limit', 'capacity'),
+    [('MAX_CARD_REPLACE_EVENTS', 2), ('MAX_CARD_REPLACE_BYTES', 620)],
+)
 def test_card_replacement_reports_dropped_osc_events(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, limit: str, capacity: int
 ) -> None:
-    monkeypatch.setattr(recorder, 'MAX_CARD_REPLACE_EVENTS', 2)
+    monkeypatch.setattr(recorder, limit, capacity)
     config = tmp_path / 'osc.toml'
     config.write_text('[[nodes]]\nname = "telemetry"\nbind_port = 7000\n')
     fake_socket = FakeSocket()
-    packet = (codec.encode_message('/level', [0.5]), ('10.43.0.31', 7000))
-    fake_socket.received = [packet] * 3
+    fake_socket.received = [
+        (codec.encode_message('/level', [i]), ('10.43.0.31', 7000)) for i in range(3)
+    ]
     warnings: list[str] = []
     monkeypatch.setattr(recorder.socket, 'socket', lambda *args: fake_socket)
     osc_recorder = OscRecorder(
@@ -422,6 +427,8 @@ def test_card_replacement_reports_dropped_osc_events(
     osc_recorder.stop()
 
     assert warnings == [
-        'OSC node telemetry: card-replacement buffer full; dropping oldest events',
+        'OSC node telemetry: card-replacement buffer full; dropping events',
         'OSC node telemetry: dropped 1 events during card replacement',
     ]
+    output = tmp_path / 'new/osc/telemetry.jsonl'
+    assert [json.loads(s)['ordinal'] for s in output.read_text().splitlines()] == [1, 2]

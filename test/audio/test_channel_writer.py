@@ -50,7 +50,7 @@ LONGEST_FILE_TIME = Case(
     name='longest_file_time',
     arrays=100 * II,
     longest_file_time=210,
-    result=[[0, 208], [0, 192]],
+    result=[[0, 210], [0, 190]],
 )
 
 
@@ -69,6 +69,36 @@ TEST_CASES = (
     LONGEST_FILE_TIME.model_copy(update={'format': Format.wav}),
     LONGEST_FILE_TIME.model_copy(update={'format': Format.mp3}),
 )
+
+
+def test_rotation_splits_a_large_block_at_exact_frame_boundaries(
+    tmp_path: Path,
+) -> None:
+    cfg = Cfg(output_directory=str(tmp_path), formats=[Format.wav])
+    device = InputDevice(
+        {'name': 'Mic', 'default_samplerate': 48000, 'max_input_channels': 1}
+    )
+    times = TimeSettings[int](
+        longest_file_time=48000,
+        shortest_file_time=1,
+        quiet_before_start=0,
+        quiet_after_end=0,
+        stop_after_quiet=48000,
+    )
+    writer = ChannelWriter(cfg, times=times, track=Track(device, '1'))
+    samples = np.full((144000, 1), 0.25, dtype=np.float32)
+    with writer:
+        writer.receive_update(Block(block=samples[:48000]), 1.0, should_record=True)
+        assert len(writer.files_written) == 1
+        writer.receive_update(Block(block=samples[48000:]), 3.0, should_record=True)
+
+    assert len(writer.files_written) == 3
+    for i, path in enumerate(writer.files_written):
+        audio, rate = soundfile.read(path, dtype='float32', always_2d=True)
+        assert rate == 48000
+        np.testing.assert_array_equal(audio, samples[i * 48000 : (i + 1) * 48000])
+        (span,) = writer.file_spans[path]
+        assert (span.asset_start, span.start, span.count) == (0, i * 48000, 48000)
 
 
 @pytest.mark.parametrize('case', TEST_CASES)

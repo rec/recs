@@ -32,7 +32,7 @@ def test_finished_files_leave_live_updates_but_remain_in_the_recording(
     )
     writer = ChannelWriter(
         Cfg(formats=[Format.wav], output_directory=str(tmp_path)),
-        TimeSettings[int](longest_file_time=96000),
+        TimeSettings[int](longest_file_time=48000),
         Track(source, '1'),
     )
     samples = np.tile(np.array([-0.5, 0.5], dtype=np.float32), 24000)

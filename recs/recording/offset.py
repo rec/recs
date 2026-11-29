@@ -14,11 +14,13 @@ import tyro
 from pydantic import BaseModel, Field
 from reccy.configuration import settings
 from reccy.errors import ReccyError
-from ufor.codec import score_toml
+from reccy.runtime.files import atomic_output
+from ufor.codec import parse_score, score_toml
 from ufor.recording import RecordingScore
 
 from ..base.errors import RecsError
-from . import session_record
+from . import legacy, session_record
+from .files import asset_content
 from .read import read_recording
 
 
@@ -58,6 +60,10 @@ class OffsetManifest(BaseModel, frozen=True):
     changes: dict[Path, Path]
     operations: list[OffsetOperation]
     completed: int = 0
+
+
+class OffsetProgress(BaseModel, frozen=True):
+    completed: int = Field(ge=0)
 
 
 def main(argv: list[str]) -> int:
@@ -194,13 +200,22 @@ def resume_offset(path: Path) -> list[tuple[Path, Path]]:
     Do not move or edit the transaction's files manually before resuming.
     """
     manifest = settings.load(path, OffsetManifest)
+    progress = path.with_name(f'{path.stem}.progress.json')
     try:
-        for i in range(manifest.completed, len(manifest.operations)):
+        completed = (
+            settings.load(progress, OffsetProgress).completed
+            if progress.exists()
+            else manifest.completed
+        )
+        if not 0 <= completed <= len(manifest.operations):
+            raise RecsError('Offset checkpoint exceeds the operation plan')
+        for i in range(completed, len(manifest.operations)):
             operation = manifest.operations[i]
             destination, source = operation.destination, operation.source
             if operation.kind == 'write':
                 assert operation.content is not None
-                settings.write_text_atomically(destination, operation.content)
+                with atomic_output(destination, sync=True) as temporary:
+                    temporary.write_bytes(operation.content.encode())
             elif operation.kind == 'mkdir':
                 destination.mkdir(parents=True, exist_ok=True)
             elif operation.kind == 'rmdir':
@@ -222,8 +237,7 @@ def resume_offset(path: Path) -> list[tuple[Path, Path]]:
                         'Offset source and destination are both missing: '
                         f'{source}, {destination}'
                     )
-            manifest = manifest.model_copy(update={'completed': i + 1})
-            settings.save(path, manifest)
+            settings.save(progress, OffsetProgress(completed=i + 1))
     except (OSError, ReccyError, RecsError) as error:
         raise RecsError(
             f'Offset interrupted; resume with recs offset {path} --resume: {error}'
@@ -245,28 +259,68 @@ def _prepare(
     if len(set(paths.values())) != len(paths):
         raise RecsError(f'Filename collision in {source}')
     contents: dict[Path, str] = {}
-    journal = source / 'session-record.jsonl'
+    journal_name = Path('session-record.jsonl')
+    journal = source / journal_name
+    document_path = source / 'recording.toml'
+    document = (
+        parse_score(document_path.read_text()) if document_path.exists() else None
+    )
+    if document is not None and not isinstance(document, RecordingScore):
+        raise RecsError(f'Expected a recording document: {document_path}')
+    active_journal = (
+        next((a for a in document.assets if a.name == document.body.journal), None)
+        if document is not None
+        else None
+    )
+    legacy_journal = (
+        active_journal is not None and active_journal.encoding == 'recs-session-v3'
+    )
     if journal.exists():
-        entries, errors = session_record.read_entries(journal)
-        if errors:
+        entries, errors = (
+            legacy.read_entries(journal)
+            if legacy_journal
+            else session_record.read_entries(journal)
+        )
+        header = (
+            legacy.SessionHeader if legacy_journal else session_record.SessionHeader
+        )
+        if errors and not (
+            legacy_journal and legacy.has_truncated_json_tail(journal, errors)
+        ):
             raise RecsError('; '.join(errors))
-        if not entries or not isinstance(entries[0], session_record.SessionHeader):
+        if not entries or not isinstance(entries[0], header):
             raise RecsError(f'Missing session header: {journal}')
         records = [e.model_dump(mode='json', exclude_none=True) for e in entries]
         for record in records:
             _shift_record(record, source, destinations, delta)
-        contents[Path('session-record.jsonl')] = ''.join(
-            json.dumps(r, ensure_ascii=False) + '\n' for r in records
-        )
-    document_path = source / 'recording.toml'
-    if document_path.exists():
-        document = read_recording(document_path)
+        contents[journal_name] = ''.join(json.dumps(r) + '\n' for r in records)
+    if document is not None:
+        if not legacy_journal:
+            document = read_recording(document_path)
         data = document.model_dump(mode='json', exclude_none=True)
         _shift_record(data, source, destinations, delta)
+        evidence = None
         for asset in data['assets']:
             if asset['location']['kind'] != 'relative_file':
                 raise RecsError(f'Expected session-local asset: {document_path}')
             if asset['name'] == document.body.journal:
+                if (
+                    legacy_journal
+                    and asset['location']['path'] == 'migration/session-record-v3.jsonl'
+                ):
+                    assert active_journal is not None
+                    snapshot = source / 'migration/session-record-v3.jsonl'
+                    original = snapshot.read_bytes()
+                    if (
+                        hashlib.sha256(original).hexdigest()
+                        != asset_content(active_journal).sha256
+                    ):
+                        raise RecsError(
+                            f'Migration evidence hash does not match: {snapshot}'
+                        )
+                    evidence = active_journal.model_dump(mode='json', exclude_none=True)
+                    evidence['name'] = 'migration-evidence'
+                    asset['location']['path'] = journal_name.as_posix()
                 content = contents.get(Path(asset['location']['path']))
                 if content is None:
                     raise RecsError(f'Missing capture journal: {document_path}')
@@ -276,6 +330,8 @@ def _prepare(
                     facts['byte_length'] = len(payload)
                 if 'sha256' in facts:
                     facts['sha256'] = hashlib.sha256(payload).hexdigest()
+        if evidence is not None:
+            data['assets'].append(evidence)
         document = RecordingScore.model_validate(data)
         contents[Path('recording.toml')] = score_toml(document)
     return SessionChange(

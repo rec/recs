@@ -1,7 +1,6 @@
 """Build common recording documents from capture evidence."""
 
 import hashlib
-import json
 from pathlib import Path
 
 import soundfile
@@ -37,13 +36,7 @@ def prepare_legacy_recording(
     if errors:
         # Only malformed JSON at the physical final line is recoverable. A
         # complete but invalid final record is still a schema error.
-        recoverable = False
-        if len(errors) == 1 and 'truncated final line' in errors[0]:
-            try:
-                json.loads(journal.read_text().splitlines()[-1])
-            except json.JSONDecodeError:
-                recoverable = True
-        if not recoverable:
+        if not legacy.has_truncated_json_tail(journal, errors):
             raise RecsError('; '.join(errors))
         notes.append(
             'Original journal has a truncated final line; candidate remains open.'

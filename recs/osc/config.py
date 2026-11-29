@@ -1,3 +1,4 @@
+import math
 import ntpath
 import tomllib
 from pathlib import Path
@@ -27,9 +28,23 @@ class Command(BaseModel):
     @field_validator('path')
     @classmethod
     def validate_path(cls, value: str) -> str:
-        if not value.startswith('/'):
-            raise ValueError('must start with /')
+        if not value.startswith('/') or '\0' in value:
+            raise ValueError('must start with / and contain no NUL')
         return value
+
+    @field_validator('args')
+    @classmethod
+    def validate_args(cls, args: list[OscArgument]) -> list[OscArgument]:
+        for arg in args:
+            if isinstance(arg, int) and not -(2**31) <= arg < 2**31:
+                raise ValueError('OSC integers must fit in signed 32 bits')
+            if isinstance(arg, float) and (
+                not math.isfinite(arg) or abs(arg) > 2**128 - 2**104
+            ):
+                raise ValueError('OSC floats must fit in finite 32-bit floats')
+            if isinstance(arg, str) and '\0' in arg:
+                raise ValueError('OSC strings must contain no NUL')
+        return args
 
 
 class Poll(Command):
@@ -83,6 +98,8 @@ class Node(BaseModel):
     @model_validator(mode='after')
     def validate_endpoint(self) -> 'Node':
         has_outbound = self.commands or self.polls or self.subscriptions
+        if (self.host is None) != (self.port is None):
+            raise ValueError('host and port must be supplied together')
         if has_outbound and (self.host is None or self.port is None):
             raise ValueError('host and port are required for outbound OSC messages')
         return self
