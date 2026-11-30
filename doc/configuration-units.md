@@ -1,78 +1,30 @@
-# Configuration Units
+# Configuration units
 
-Physical configuration values accept numbers in their existing units or strings
-with explicit units. The same validation applies to CLI options, API `set_cfg`
-values, saved settings, and per-device profiles. OSC configuration uses the
-same duration and frequency parsers. Native uFor instrument documents instead
-use numeric magnitudes and exact rational control times; normalize application
-unit strings before constructing those models.
+Use bare numbers in the default units or strings with explicit units. The same
+validation applies to CLI options, saved settings, profiles, and RPC `set_cfg`.
 
 ```sh
 recs --quiet-before-start 250ms --longest-file-time '2 h' \
-     --ui-refresh-rate 20Hz --waveform-bucket-milliseconds 0.02s \
-     --minimum-free-space 1GiB --memory-reserve-megabytes 1GB
+     --ui-refresh-rate 20Hz --minimum-free-space 1GiB
 ```
-
-## Units And Defaults
 
 | Settings | Bare-number unit | Examples |
 | --- | --- | --- |
-| Recording durations, buffer duration, polling periods, device sleep | Seconds | `"10ms"`, `"2 min"`, `"1h"` |
-| Waveform bucket and batch lengths | Integer milliseconds | `"20ms"`, `"0.1s"` |
+| Recording durations, buffer duration, OSC periods | Seconds | `"10ms"`, `"2 min"`, `"1h"` |
+| Waveform bucket and batch lengths | Whole milliseconds | `"20ms"`, `"0.1s"` |
 | UI refresh rate | Hertz | `"20Hz"` |
-| Minimum free disk space | Integer bytes | `"500MB"`, `"1GiB"` |
-| Memory reserve | Integer decimal megabytes | `"500MB"`, `"1GB"` |
-| OSC poll and resubscribe periods | Seconds | `"250ms"`, `"10s"` |
+| Minimum free disk space | Whole bytes | `"500MB"`, `"1GiB"` |
+| Memory reserve | Whole decimal megabytes | `"500MB"`, `"1GB"` |
 
-Unit strings contain a number followed by one unit name or symbol, with optional
-whitespace. Scientific notation is accepted. Unit symbols are case-sensitive:
-`MB` is decimal megabytes and `MiB` is binary mebibytes; `KB` is also accepted
-for decimal kilobytes. Full names such as `seconds` and `kilohertz` work too.
-Use `min` for minutes: Pint's ordinary `m` means metres, not minutes.
-Compound expressions are not configuration syntax.
+Seconds also accept `MM:SS` and `HH:MM:SS`. Use `min` for minutes and
+case-sensitive storage symbols such as `MB` (decimal) and `MiB` (binary).
+Conversions must satisfy the field's range and granularity. For example,
+`0.5ms` is invalid for a whole-millisecond waveform bucket.
 
-Second-valued fields also retain `MM:SS` and `HH:MM:SS` input. A bare numeric
-string has the same meaning as a number. Existing zero-as-unlimited settings
-remain unchanged; positive-only settings still reject zero.
+Disk alert, emergency, and pause lists accept capacities or durations. Duration
+reserves use the measured write rate. Only these lists accept `10m` for ten
+minutes. Saved settings use byte strings or second strings such as
+`"1073741824"` and `"600s"`.
 
-Converted values must fit the field's existing type and range. recs rejects
-wrong dimensions, nonfinite values, and fractional values in integer fields.
-For example, a `0.5ms` waveform bucket is invalid. A memory reserve of `1MiB`
-is also invalid because it is not a whole decimal megabyte; a disk reserve of
-`1MiB` is valid because it is a whole number of bytes. Conversion does not round
-values silently, including when decimal input converts exactly to an integer.
-
-## Disk Threshold Lists
-
-Free-space alert, emergency, and pause lists accept capacities or durations:
-
-```json
-{"disk_alert_thresholds": ["1GiB", "10 min"], "disk_removable_pause": ["200MB", "30s"]}
-```
-
-Here only, the existing `10m` shorthand continues to mean ten minutes. A bare
-number string means bytes. Validation normalizes capacity entries to whole-byte
-strings and duration entries to second strings, for example `"1073741824"` and
-`"600s"`. Duration reserves still use the measured write rate; units do not imply
-a fixed relationship between time and storage.
-
-## Storage And Runtime
-
-reccy supplies the shared unit types and Tyro conversion using Pint, then
-immediately extracts numeric magnitudes. Field names and canonical units do not
-change: `quiet_before_start = "250ms"` becomes
-`0.25`, while `waveform_bucket_milliseconds = "0.02s"` becomes `20`.
-Saved settings, API replies, and configuration events use those normalized
-values. Original spelling and unit choice are not preserved.
-
-TOML and JSON unit values must be quoted:
-
-```toml
-[recording]
-quiet_before_start = "250ms"
-```
-
-Pint quantities do not enter audio processing or performance-event payloads.
-Frame counts, timestamps, MIDI ticks, channels, decibels, musical cents, and
-normalized controls retain their existing representations. No device sample-rate
-override is added by this change.
+Quote unit strings in TOML and JSON. Ordinary settings save normalized
+magnitudes, so `quiet_before_start = "250ms"` is saved as `0.25`.

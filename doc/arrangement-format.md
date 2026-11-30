@@ -1,9 +1,8 @@
 # Audio arrangement scores
 
-The native audio-edit score is now a recs score with an arrangement body.
-Old flat edit scores are no longer accepted. Session inputs use
-`recording.toml`; successful renders finalize a new recording score beside
-the generated media and operational journal.
+An audio edit is a recs arrangement score. Session inputs can use a recording
+index or a stopped capture journal. Successful renders write a recording score
+beside the output media and journal.
 
 ```toml
 format = "recs"
@@ -63,15 +62,13 @@ channels = ["channel-0"]
 track = "speech"
 ```
 
-The first audio profile has one physical timebase with an integer sample rate.
+An audio arrangement has one physical timebase with an integer sample rate.
 Tracks and buses expose a sampled audio type, full-scale amplitude units, and
 ordered channel names. File paths and encodings live in `destinations`, outside
 the arrangement body. A render requires exactly one destination per exported
 output; an intermediate arrangement can have none.
 Clip ranges remain native half-open sample-frame intervals. Mismatched source
-rates require explicit conversion and are currently rejected by preparation.
-The pure `convert_tick` operation converts exact positions and never resamples
-audio. Musical time and generalized DSP remain later capabilities.
+rates require explicit conversion before rendering.
 
 Each part either names a definition with `{ path, sha256? }` or contains a
 complete inline score. Each clip selects its public output with `{ part, output }`.
@@ -90,18 +87,15 @@ coordinates. Unsupported instrument realization fails during preparation.
 
 Generated automation is an inline `AutomationScore` part with a public `control`
 output. A `body.control_clips` entry places its source interval on the audio
-timeline. The initial recs renderer accepts only an automation timebase that
+timeline. The renderer accepts only an automation timebase that
 exactly matches the arrangement's audio rate. An `ArrangementGainTarget` names a
 clip, bus, or route, and route targets also name `destination`. Gain remains a
 linear amplitude multiplier. Equal-power gain interpolation retains its
 squared-gain formula and the declared route, bus, or clip gain before its first
 knot.
 
-The Pydantic definition is `ufor.arrangement.ArrangementScore`; its
-`model_json_schema()` describes this implemented profile. The parser and TOML
-writer are in `recs/edit/schema.py`. Authoring recipes still describe operations
-and defaults; generated arrangements use the new native score. Resolved
-composition stages retain their recipe provenance and store the new scores.
+The schema is `ufor.arrangement.ArrangementScore`. Authoring recipes describe
+operations and defaults. Resolved composition stages retain recipe provenance.
 
 ## Validation ownership
 

@@ -52,7 +52,7 @@ subdirectories exist only for enabled media that recs writes:
 - `audio/` contains WAV, FLAC, or other configured audio files.
 - `midi/`, `osc/`, and `key/` contain native event JSONL files.
 - `recs-recovery-report.toml` may appear beside an unfinished journal after
-  automatic recovery inspection.
+  an explicit `recs session recover-scan ROOT`.
 
 Media paths in both `session-record.jsonl` and `recording.toml` are relative to
 the session directory. The whole directory can therefore be moved as a unit.

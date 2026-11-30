@@ -3,7 +3,7 @@
 recs can forward continuous input PCM to local consumers without opening the
 hardware a second time. Enable it at recorder startup with `--forward-audio`
 (configuration address `general.forward_audio`). It is disabled by default and
-is not a mutable runtime setting. Nothing automatically starts a broadcast.
+can be enabled only at startup.
 
 The tap precedes silence filtering and disk writing. Quiet input is forwarded;
 file flushes, session rollover, and disk recovery overlap do not replay audio to
@@ -36,9 +36,7 @@ clock, not a Unix timestamp. The secret is a signed, single-use capability for
 that exact instance, capture, selection, and generation. It is not the capture's
 signing key. Do not log the reply, put it on a command line, or save it to disk.
 
-Errors use the existing RPC error shape and `rpc.Client.call()` raises
-`ConnectionError`. Busy, paused, muted, unavailable, invalid-channel, expired,
-and resource-limited conditions must not be treated as successful subscriptions.
+Control failures use the [public RPC error contract](recs_protocol.md#errors-and-limits).
 Unknown/already-removed subscription IDs return `stopped: false`; cancellation
 never stops recording or a different subscription. A new capture requires a new
 negotiation and clock ID. Session/track naming changes do not.
@@ -119,16 +117,12 @@ cross-device clock synchronization. Subscription termination is EOF; query
   performed in the callback. The worker converts only the requested channels.
   With no subscription there is no retained forwarding audio or PCM conversion;
   an enabled source still has an idle worker/listener and capture-progress counters.
-- The mailbox is limited to 100 ms, 1 MiB of native input arrays, and 128 blocks.
+- The mailbox is limited to 100 ms and 1 MiB of native input arrays.
   Oversize callback blocks are dropped rather than increasing the budget;
   negotiation rejects an already-observed oversize block configuration. Keep
   recording's buffer independent. Under its existing memory-reserve policy,
   neither path retains a new block.
-- The worker may additionally hold one in-flight native block, selected PCM, and
-  one wire packet. At the maximum supported rate/channels this is less than
-  about 2.5 MiB of forwarding-owned audio per subscriber, excluding object and OS
-  overhead. Eight subscriptions bound this to about 20 MiB. Requested socket
-  buffers are 64 KiB send and 4 KiB receive; the OS can adjust those sizes.
+- In-flight audio and socket buffers are separate from the mailbox budget.
 - Old complete unsent blocks are discarded, not accumulated. Sending has a total
   deadline of 250 ms from mailbox offer. A failed/partial send closes that
   subscriber, not recording. The client also rejects packets older than 250 ms,
@@ -141,6 +135,5 @@ cross-device clock synchronization. Subscription termination is EOF; query
   uses a bounded worker join. Actual capture stalls and clock failures remain
   detectable, including while disk writing is suspended.
 
-streamO integration and its agreed silence/reconnect/outage policy are not yet
-implemented here. See [remaining work](https://github.com/rec/recs/blob/main/plan/audio-forwarding.md). No service
-deployment or hardware validation is implied by the automated tests.
+For broadcast setup and reconnect behavior, see
+[streamO's recs input guide](https://github.com/rec/streamo/blob/main/doc/streamo.md).

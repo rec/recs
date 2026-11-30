@@ -1,6 +1,6 @@
 # Recording and sequence scores
 
-The initial common format supports arrangements, recording descriptions, and
+The common format supports arrangements, recording descriptions, and
 ordered event sequences. TOML is the score syntax; `format = "recs"`,
 `version = 4`, `kind`, `id`, and `name` form its common envelope. The model's
 `document_schema()` function generates JSON Schema for all three kinds.
@@ -95,10 +95,10 @@ observed quiet still closes the file normally. Timestamp variation alone does
 not activate silent tracks. Unknown backend losses remain warning evidence;
 they are not assigned an invented exact frame count.
 
-The input queue enforces `audio_buffer_seconds` using the actual sum of queued
-frames rather than a block count estimated from the first callback. Queue
-duration reports use that same sum. System-memory checks run during setup and
-on the consumer side, outside the device callback.
+The input queue is bounded by queued frames and accounted memory. The defaults
+are `audio_buffer_seconds = 100` and `audio_buffer_megabytes = 128`; the queue
+allocates as audio arrives. File inputs wait for space. Live inputs report
+dropped frames when they exceed the limits.
 
 Silence detection uses `silence_window_seconds` (default 0.05 seconds), rounded
 to source frames with a minimum of two samples. Windows follow a fixed capture
@@ -269,8 +269,9 @@ channels still fail. It then creates:
 - `migration/session-record-v3.jsonl`, an exact preserved journal copy;
 - `migration/report.json`, with verification totals and limitations.
 
-Existing outputs cause an error. Neither the original journal nor media is
-rewritten. Asset paths and resolved symlinks must remain within the session.
+Migration publishes the verified index last. Retries reuse matching outputs
+and reject conflicting ones. The original journal and media stay intact.
+Asset paths and resolved symlinks must remain within the session.
 The whole session directory can be moved without changing candidate paths.
 `verify_recording(score, root)` rechecks the payloads independently of the
 production reader.
@@ -318,14 +319,14 @@ their timing. The editor requires sealed, fully mapped selected audio streams.
 
 For a stopped version 5 capture that did not finalize, run
 `recs session finalize /path/to/session`. Complete finished fragments are
-verified; torn final lines and unfinished files remain explicitly open. Existing
-outputs are never replaced. A new capture process has a new audio clock identity;
+verified. Torn final lines and unfinished files remain explicitly open.
+A new capture process has a new audio clock identity;
 volume changes within that process retain it. Editing across independent capture
 clocks requires an explicit alignment decision.
 
 ## Public exports and imported media
 
-Version 2 exposes streams through root `outputs`, with an output direction, matching
+Recording scores expose streams through root `outputs`, with an output direction, matching
 stream contract and `binding = { stream = "stable-stream-id" }`. An audio binding
 may select consecutive zero-based `channels`. Native event exports declare their
 physical clock and event kinds; legacy files without native tick positions are
@@ -335,38 +336,13 @@ A sealed recording describing imported media may omit `journal`, `started_at`
 and `ended_at`. Captured sessions retain their journal and capture timestamps.
 This avoids inventing capture history when wrapping a WAV file for composition.
 
-## Capture memory and optional publication
-
-`recording.audio_buffer_seconds` now defaults to **100 seconds**. This is a
-lazy maximum, not a preallocation. The independent default 128 MB input-queue
-budget still applies, including NumPy backing owners and queue overhead. At
-48 kHz with 18 float32 input channels, that byte budget is reached after roughly
-18 seconds, before the duration ceiling. File inputs wait for capacity instead
-of dropping audio; live callbacks retain their nonblocking admission policy.
-
-Capture diagnostics report input queue memory, consumer-window backing arrays,
-per-track preroll/pending quiet and recovery history, and optional forwarding
-separately, sampling retained arrays at the configured diagnostics interval
-(default five seconds). `retained_audio_bytes` counts backing NumPy allocations within each
-category, including owners retained by narrow slices. Categories may share an
-owner, so summing them overcounts; these figures are not a process RSS ceiling.
-Unknown-loss observations are capped at 1,024 records, with an unlocated marker
-when observations must be coalesced. Source control handoff is capped at 64
-complete messages and durable update transport at 1,024 events. Replaceable UI
-and status publishers retain one waiting snapshot; status writes are atomic but
-not fsynced. User settings keep fsync enabled.
-
-A truncated physical final journal record is reported prominently and complete
-preceding records remain browsable. The resulting recording is open, including
-when opened through a previously saved index. Editing/playback that requires
-resolved timing and a sealed recording must wait for explicit recovery.
-Malformed interior records and complete-but-invalid records remain errors.
-
 ## Resuming a clock correction
 
 `recs offset ROOT SECONDS` plans the entire correction and rejects filesystem
 boundaries before moving sessions. It saves `recs-offset-*/offset.json` with the
-ordered moves, replacement metadata, and progress. If interrupted, follow the
+ordered moves and replacement metadata. `offset.progress.json` records progress
+separately. Offsetting a migrated session leaves the original snapshot intact
+and points the index at the corrected `session-record.jsonl`. If interrupted, follow the
 reported command:
 
 ```sh

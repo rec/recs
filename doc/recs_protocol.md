@@ -161,8 +161,8 @@ On Windows, it owns these named pipes:
 Clients should call `recs.daemon.paths.external_control_endpoint()` and
 `external_event_endpoint()` instead of duplicating these paths.
 
-The API is local only. recs does not open a TCP port or provide authentication
-or network transport.
+The control and event API is local. Opt-in audio forwarding uses its own
+authenticated loopback connection.
 
 ## Versions
 
@@ -195,7 +195,7 @@ response return the JSON string `"ok"`.
 | `get_track_names` | none | `track_names` |
 | `set_track_names` | `track_names: object`, optional `expected_track_names: object` | `"ok"` or a `conflict` error |
 | `set_tracks` | `source: str`, `tracks: list` | `"ok"` |
-| `set_noise_floor` | `source: str`, `channel: int`, `noise_floor: float | null` | `"ok"` |
+| `set_noise_floor` | `source: str`, `channel: int`, `noise_floor: float \| null` | `"ok"` |
 | `set_key_label` | `key: str`, `label: str` | `"ok"` |
 | `calibrate` | optional `channels: object` | `calibrated` |
 | `mark` | `label: str` | `"ok"` |
@@ -276,37 +276,7 @@ recorder also updates its instance descriptor and writes a
 
 ### Status
 
-`status_snapshot` returns the complete current state needed by a monitoring
-client:
-
-```json
-{
-  "type": "status_snapshot_result",
-  "devices": [],
-  "disk": {
-    "free_bytes": 700000000000,
-  "path": "/mnt/openloop/recs/-default-/2026/08/28/12-00-00/session-record.jsonl",
-    "total_bytes": 1000000000000,
-    "used_bytes": 300000000000,
-    "estimated_seconds_remaining": 86400.0,
-    "alert_threshold": null,
-    "alert_active": false,
-    "automatic_switch_armed": false,
-    "paused_for_disk_space": false,
-    "resume_disk": null
-  },
-  "errors": [],
-  "record_path": "/mnt/openloop/recs/-default-/2026/08/28/12-00-00/session-record.jsonl",
-  "midi": [],
-  "osc": [],
-  "playback": {"state": "waiting"},
-  "recording": {"paused": false},
-  "rows": [],
-  "session_directory": "/mnt/openloop/recs/-default-/2026/08/28/12-00-00"
-}
-```
-
-The fields have these meanings:
+`status_snapshot` returns the current monitoring state.
 
 | Field | Meaning |
 | --- | --- |
@@ -317,7 +287,8 @@ The fields have these meanings:
 | `midi` | Current MIDI input states |
 | `osc` | Current OSC recorder states |
 | `playback` | Current recorded-audio transport state, without its `type` field |
-| `recording.paused` | Whether recording is globally paused |
+| `recording` | Pause state and whether the recorder is listening to hardware |
+| `instance` | Recorder identity and endpoints |
 | `rows` | The current live-display rows described under Events |
 | `session_directory` | Absolute path of the current session directory |
 
@@ -328,7 +299,7 @@ nearest existing ancestor when the record does not exist yet:
 {
   "type": "disk_status_result",
   "free_bytes": 700000000000,
-    "path": "/mnt/openloop/recs/-default-/2026/08/28/12-00-00/session-record.jsonl",
+  "path": "/mnt/openloop/recs/-default-/2026/08/28/12-00-00/session-record.jsonl",
   "total_bytes": 1000000000000,
   "used_bytes": 300000000000,
   "estimated_seconds_remaining": 86400.0,
@@ -638,11 +609,10 @@ If no different UUID appears within
 old card only when that card is still mounted. It creates a new session
 directory there before draining all retained media.
 
-The retained audio backlog is bounded by
-`recording.audio_buffer_seconds` and the memory reserve. Once a source buffer
-fills, recs drops subsequent frames and records the existing `buffer_overflow`
-information when recording resumes. Set `audio_buffer_seconds` high enough for
-the expected physical card-change time and the available memory.
+The audio backlog is bounded by `recording.audio_buffer_seconds`,
+`recording.audio_buffer_megabytes`, and the memory reserve. recs reports
+dropped frames when the buffer fills. Each OSC node retains up to 4,096 events
+and 8 MiB of serialized event data during replacement.
 `card_replace` fails without changing recording when the current output
 directory is not on a mounted recording disk with a discoverable filesystem
 UUID.
@@ -977,8 +947,7 @@ else:
 its effects are not established, including failures during execution. Connection
 failure before sending a request is `not_started`. Malformed/closed responses
 after sending are `unknown`. These exception branches cover expected RPC failures;
-programming errors remain visible. Upgrade all local clients and servers together
-for RPC version 2 and recs payload version 12.
+programming errors remain visible. Use the versions reported by the handshake and `capabilities`.
 
 The reccy transport allows at most 64 KiB in one request and requires the
 version handshake to complete within one second.
