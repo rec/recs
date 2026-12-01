@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from pathlib import Path
-from threading import Event
+from threading import Event, Thread
 
 import numpy as np
 import pytest
@@ -22,10 +22,12 @@ from test.runtime.recorder.fakes import FakePoller
 SAMPLE_RATE = 48_000
 
 
-@pytest.mark.parametrize('irregular', [False, True], ids=['steady', 'irregular'])
+@pytest.mark.parametrize('scenario', ['steady', 'irregular', 'stalled-at-shutdown'])
 def test_show_capture_preserves_active_tracks_and_accounts_for_silence(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, irregular: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, scenario: str
 ) -> None:
+    irregular = scenario != 'steady'
+    stalled = scenario == 'stalled-at-shutdown'
     monkeypatch.setattr(recorder, 'DevicePoller', FakePoller)
     monkeypatch.setattr(
         device,
@@ -67,27 +69,59 @@ def test_show_capture_preserves_active_tracks_and_accounts_for_silence(
 
     sizes = [1, 257, 383, 959, 4097] if irregular else [960]
     stop = Event()
+    write_entered = Event()
+    callbacks_queued = Event()
+    producer: Thread | None = None
+
+    if stalled:
+        write = soundfile.SoundFile.write
+
+        def wait_for_queued_callbacks(
+            file: soundfile.SoundFile, data: np.ndarray
+        ) -> None:
+            if not write_entered.is_set():
+                write_entered.set()
+                assert callbacks_queued.wait(10), (
+                    'Input did not finish during write stall'
+                )
+                assert stop.is_set()
+            write(file, data)
+
+        monkeypatch.setattr(soundfile.SoundFile, 'write', wait_for_queued_callbacks)
 
     def input_stream(
         sdtype: object, update_callback: Callable[[Update], None]
     ) -> Runnable:
+        def feed(cursor: int) -> None:
+            index = 0
+            while cursor < frame_count:
+                end = min(frame_count, cursor + sizes[index % len(sizes)])
+                jitter = (0.012, -0.009, 0.003)[index % 3] if irregular else 0
+                update_callback(
+                    Update(samples[cursor:end], 1000 + cursor / SAMPLE_RATE + jitter)
+                )
+                cursor = end
+                index += 1
+            stop.set()
+
         class ShowInput(Runnable):
             def start(self) -> None:
+                nonlocal producer
                 super().start()
-                cursor = 0
-                index = 0
-                while cursor < frame_count:
-                    end = min(frame_count, cursor + sizes[index % len(sizes)])
-                    jitter = (0.012, -0.009, 0.003)[index % 3] if irregular else 0
-                    update_callback(
-                        Update(
-                            samples[cursor:end], 1000 + cursor / SAMPLE_RATE + jitter
-                        )
-                    )
-                    cursor = end
-                    index += 1
-                stop.set()
-                self.stop()
+                if stalled:
+                    first_window = SAMPLE_RATE // 20
+                    update_callback(Update(samples[:first_window], 1000.0))
+
+                    def feed_while_stalled() -> None:
+                        if write_entered.wait(10):
+                            feed(first_window)
+                            callbacks_queued.set()
+
+                    producer = Thread(target=feed_while_stalled, daemon=True)
+                    producer.start()
+                else:
+                    feed(0)
+                    self.stop()
 
         return ShowInput()
 
@@ -113,6 +147,8 @@ def test_show_capture_preserves_active_tracks_and_accounts_for_silence(
         try:
             child.run()
         finally:
+            if producer is not None:
+                producer.join(10)
             assert transport.finish()
         for update in pipe.updates:
             assert isinstance(update, SourceUpdate)
@@ -126,6 +162,13 @@ def test_show_capture_preserves_active_tracks_and_accounts_for_silence(
     assert isinstance(entries[-1], session_record.SessionFooter)
     assert parent._devices.source_frames['X18'] == frame_count
     assert not any(e.type == 'buffer_overflow' for e in entries)
+    if stalled:
+        assert write_entered.is_set() and callbacks_queued.is_set()
+        assert any(
+            isinstance(e, session_record.EventRecord)
+            and (e.max_queued_seconds or 0) >= 7.9
+            for e in entries
+        )
 
     expected = {
         1: [(24_000, 240_000)],
