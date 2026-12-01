@@ -1,4 +1,4 @@
-# recs: the Universal Recorder
+# 🎙 `recs`: The Universal Recorder 🎙
 
 See [plans and ownership](plan/README.md) for implemented contracts, remaining
 proposals, and the boundaries between recs, uFor, and enge.
