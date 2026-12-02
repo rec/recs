@@ -865,6 +865,12 @@ invalidates the aggregate state whenever a relevant event arrives. It also
 emits heartbeats and periodically rechecks instance health. Consumers must block
 backup on unknown state or stream loss. Closing stdin ends the bridge.
 
+`recs watch --recording-tracks-count` uses the same SSH bridge to report the
+total active recording tracks across all instances. Each line contains
+`recording_tracks_count`: zero with no instances, a nonnegative integer for
+a known count, or `null` when the count cannot be verified. Increases are
+published from events; decreases are confirmed against fresh snapshots.
+
 A `rows` event looks like this:
 
 ```json

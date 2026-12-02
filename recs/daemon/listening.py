@@ -6,6 +6,7 @@ import select
 import sys
 import threading
 import time
+from functools import partial
 
 from reccy.protocol import rpc
 
@@ -13,21 +14,41 @@ from . import instances
 
 
 class ListeningWatcher:
-    def __init__(self) -> None:
+    def __init__(self, *, recording_tracks: bool = False) -> None:
+        self.recording_tracks = recording_tracks
         self.clients: dict[str, rpc.EventClient] = {}
         self.descriptors: dict[str, instances.InstanceDescriptor] = {}
+        self.counts: dict[str, int] = {}
         self.lock = threading.Lock()
         self.generation = 0
         self.dirty = True
-        self.state: bool | None = None
+        self.state: bool | int | None = None
         self.last_snapshot = 0.0
 
-    def receive(self, event: rpc.Event) -> None:
-        if event.name in {'listening_state', 'shutdown', 'stopped'}:
-            with self.lock:
-                self.generation += 1
-                self.dirty = True
-                self.emit(None)
+    def receive(self, event: rpc.Event, *, key: str = '') -> None:
+        state_event = (
+            'recording_tracks_count' if self.recording_tracks else 'listening_state'
+        )
+        if event.name not in {state_event, 'shutdown', 'stopped'}:
+            return
+        with self.lock:
+            if self.recording_tracks and key not in self.descriptors:
+                return
+            self.generation += 1
+            self.dirty = True
+            if self.recording_tracks and event.name == state_event:
+                count = event.data.get('count')
+                if type(count) is int and count >= 0:
+                    if key in self.counts and count > self.counts[key]:
+                        # Act on increases immediately. Confirm decreases with a
+                        # snapshot in case this event predates the last snapshot.
+                        self.counts[key] = count
+                        self.state = sum(self.counts.values())
+                        self.emit(self.state)
+                    return
+            self.counts.clear()
+            self.state = None
+            self.emit(None)
 
     def refresh(self) -> None:
         with self.lock:
@@ -43,15 +64,28 @@ class ListeningWatcher:
                 except ProcessLookupError:
                     continue
                 descriptors[descriptor.identity.start_token] = descriptor
-            changed = descriptors != self.descriptors
-            self.descriptors = descriptors
+            with self.lock:
+                changed = descriptors != self.descriptors
+                self.descriptors = descriptors
+                if changed and self.recording_tracks:
+                    self.counts.clear()
+                    if self.state is not None:
+                        self.state = None
+                        self.emit(None)
             for key in list(self.clients):
                 if key not in descriptors:
                     self.clients.pop(key).close()
             for key, descriptor in descriptors.items():
                 if key not in self.clients:
                     client = rpc.EventClient(
-                        descriptor.event_endpoint, self.receive, role='recs-listening'
+                        descriptor.event_endpoint,
+                        partial(self.receive, key=key),
+                        role='recs-listening',
+                        events=(
+                            ['recording_tracks_count', 'shutdown', 'stopped']
+                            if self.recording_tracks
+                            else None
+                        ),
                     )
                     self.clients[key] = client
                     client.start()
@@ -67,7 +101,8 @@ class ListeningWatcher:
                     self.emit(self.state)
                 return
             listening = False
-            for descriptor in descriptors.values():
+            counts: dict[str, int] = {}
+            for key, descriptor in descriptors.items():
                 snapshot = rpc.Client(
                     descriptor.control_endpoint, role='recs-listening', timeout=1
                 ).call('status_snapshot')
@@ -75,6 +110,12 @@ class ListeningWatcher:
                     raise ConnectionError('Invalid recs snapshot')
                 if snapshot.get('instance') != descriptor.identity.model_dump():
                     raise ValueError('Recs instance identity changed')
+                if self.recording_tracks:
+                    count = snapshot.get('recording_tracks_count')
+                    if type(count) is not int or count < 0:
+                        raise ValueError('Recs does not report an active track count')
+                    counts[key] = count
+                    continue
                 recording = snapshot.get('recording')
                 if (
                     not isinstance(recording, dict)
@@ -85,17 +126,23 @@ class ListeningWatcher:
             with self.lock:
                 if self.generation == generation:
                     self.dirty = False
-                    self.state = listening
+                    self.counts = counts
+                    self.state = (
+                        sum(counts.values()) if self.recording_tracks else listening
+                    )
                     self.last_snapshot = time.monotonic()
-                    self.emit(listening)
+                    self.emit(self.state)
         except (rpc.RemoteError, OSError, ValueError) as error:
             with self.lock:
                 self.dirty = True
+                self.counts.clear()
+                self.state = None
                 self.emit(None)
             print(str(error), file=sys.stderr, flush=True)
 
-    def emit(self, listening: bool | None) -> None:
-        print(json.dumps({'listening': listening}, separators=(',', ':')), flush=True)
+    def emit(self, state: bool | int | None) -> None:
+        key = 'recording_tracks_count' if self.recording_tracks else 'listening'
+        print(json.dumps({key: state}, separators=(',', ':')), flush=True)
 
     def close(self) -> None:
         for client in self.clients.values():
@@ -103,8 +150,8 @@ class ListeningWatcher:
         self.clients.clear()
 
 
-def watch_listening() -> int:
-    watcher = ListeningWatcher()
+def watch_listening(*, recording_tracks: bool = False) -> int:
+    watcher = ListeningWatcher(recording_tracks=recording_tracks)
     try:
         while True:
             watcher.refresh()

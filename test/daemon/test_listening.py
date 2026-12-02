@@ -1,4 +1,5 @@
 import json
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -116,4 +117,73 @@ def test_combined_state_tracks_instances_and_fails_closed(
     path.unlink()
     watcher.refresh()
     assert json.loads(capsys.readouterr().out)['listening'] is False
+    watcher.close()
+
+
+def test_recording_track_stream_sums_instances_and_reports_absence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(instances, 'instances_directory', lambda: tmp_path)
+    monkeypatch.setattr(listening.os, 'kill', lambda pid, signal: None)
+    callbacks: dict[str, Callable[[rpc.Event], None]] = {}
+    snapshots: dict[str, dict[str, object]] = {}
+    closed: set[str] = set()
+
+    def connect(
+        endpoint: str, receive: Callable[[rpc.Event], None], **options: object
+    ) -> SimpleNamespace:
+        assert options['events'] == ['recording_tracks_count', 'shutdown', 'stopped']
+        callbacks[endpoint] = receive
+        return SimpleNamespace(
+            start=lambda: None,
+            wait_closed=lambda timeout: endpoint in closed,
+            close=lambda: None,
+        )
+
+    monkeypatch.setattr(listening.rpc, 'EventClient', connect)
+    monkeypatch.setattr(
+        listening.rpc,
+        'Client',
+        lambda endpoint, **options: SimpleNamespace(
+            call=lambda command: snapshots[endpoint]
+        ),
+    )
+    watcher = listening.ListeningWatcher(recording_tracks=True)
+
+    def reported_counts() -> list[int | None]:
+        return [
+            json.loads(line)['recording_tracks_count']
+            for line in capsys.readouterr().out.splitlines()
+        ]
+
+    watcher.refresh()
+    assert reported_counts() == [0]
+    for pid, count in [(123, 2), (124, 2)]:
+        descriptor = instances.InstanceDescriptor(
+            identity=instances.InstanceIdentity(
+                pid=pid, started_at=1, start_token=str(pid), role='local'
+            ),
+            control_endpoint=str(pid),
+            event_endpoint=str(pid),
+            protocol_version=1,
+        )
+        (tmp_path / f'{pid}.json').write_text(descriptor.model_dump_json())
+        snapshots[str(pid)] = {
+            'instance': descriptor.identity.model_dump(),
+            'recording_tracks_count': count,
+        }
+    watcher.refresh()
+    assert reported_counts() == [None, 4]
+    callbacks['123'](rpc.Event(name='recording_tracks_count', data={'count': 3}))
+    callbacks['123'](rpc.Event(name='recording_tracks_count', data={'count': 2}))
+    assert reported_counts() == [5]
+    watcher.refresh()
+    assert reported_counts() == [4]
+    closed.add('123')
+    watcher.refresh()
+    assert reported_counts() == [None]
+    for path in tmp_path.glob('*.json'):
+        path.unlink()
+    watcher.refresh()
+    assert reported_counts() == [0]
     watcher.close()

@@ -471,10 +471,14 @@ usage: recs watch [-h] [OPTIONS]
 Watch a running recs instance.
 
  options
- -------------------------------------------------------------------------------------------------------------
-  -h, --help         show this help message and exit
-  --json, --no-json  (default: False)
+ -------------------------------------------------------------------------------------------------
+  -h, --help
+        show this help message and exit
+  --json, --no-json
+        (default: False)
   --events {None}|{[STR [STR ...]]}
-                     Event names to receive with --json. (default: None)
+        Event names to receive with --json. (default: None)
   --listening, --no-listening
-                     Stream the combined listening state of all instances over stdin/stdout. (default: False)
+        Stream the combined listening state of all instances over stdin/stdout. (default: False)
+  --recording-tracks-count, --no-recording-tracks-count
+        Stream the total number of active recording tracks across all instances. (default: False)

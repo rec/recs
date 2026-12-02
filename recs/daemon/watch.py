@@ -28,6 +28,8 @@ class Watch(BaseModel, frozen=True):
     """Event names to receive with --json."""
     listening: bool = False
     """Stream the combined listening state of all instances over stdin/stdout."""
+    recording_tracks_count: bool = False
+    """Stream the total number of active recording tracks across all instances."""
 
 
 class EventConnection(Protocol):
@@ -160,16 +162,20 @@ def main(argv: list[str]) -> int:
             prog='recs watch',
             description='Watch a running recs instance.',
         )
-        if command.listening:
+        if command.listening or command.recording_tracks_count:
             if (
                 selector != instances.Selector()
                 or command.json_output
                 or command.events is not None
+                or (command.listening and command.recording_tracks_count)
             ):
-                raise ValueError('--listening cannot be combined with other options')
+                option = (
+                    '--listening' if command.listening else '--recording-tracks-count'
+                )
+                raise ValueError(f'{option} cannot be combined with other options')
             from .listening import watch_listening
 
-            return watch_listening()
+            return watch_listening(recording_tracks=command.recording_tracks_count)
         if command.events is not None and not command.json_output:
             raise ValueError('--events requires --json')
         target = instances.resolve(selector)
