@@ -466,14 +466,15 @@ options:
   --output OUTPUT
 
 $ recs watch --help
-usage: recs watch [-h] [----json | --no---json] [--listening | --no-listening]
+usage: recs watch [-h] [OPTIONS]
 
 Watch a running recs instance.
 
  options
- ------------------------------------------------------------------------------------------------------
-  -h, --help  show this help message and exit
-  ----json, --no---json
-              (default: False)
+ -------------------------------------------------------------------------------------------------------------
+  -h, --help         show this help message and exit
+  --json, --no-json  (default: False)
+  --events {None}|{[STR [STR ...]]}
+                     Event names to receive with --json. (default: None)
   --listening, --no-listening
-              Stream the combined listening state of all instances over stdin/stdout. (default: False)
+                     Stream the combined listening state of all instances over stdin/stdout. (default: False)

@@ -14,24 +14,28 @@ class FakeEventClient:
         receive: Callable[[rpc.Event], None],
         *,
         role: str,
+        events: list[str] | None = None,
     ) -> None:
         self.endpoint = endpoint
         self.receive = receive
         self.role = role
+        self.events = events
         self.closed = False
         self.terminal_reason: rpc.EventCloseReason | None = None
 
     def start(self) -> None:
-        self.receive(
+        for event in (
             rpc.Event(
                 name='rows',
                 data={
                     'rows': [{'device': 'Mic', 'buffer': 0.25, 'dropped': 12}],
                     'errors': [{'message': 'awaiting card', 'value': True}],
                 },
-            )
-        )
-        self.receive(rpc.Event(name='stopped'))
+            ),
+            rpc.Event(name='stopped'),
+        ):
+            if self.events is None or event.name in self.events:
+                self.receive(event)
 
     def close(self) -> None:
         self.closed = True
@@ -60,11 +64,12 @@ class FakeControlClient:
         }
 
 
-def test_json_watch_subscribes_before_snapshot_and_stops(
-    capsys: pytest.CaptureFixture[str],
+@pytest.mark.parametrize('events', [None, ['stopped']])
+def test_json_watch_prints_snapshot_then_subscribed_events(
+    capsys: pytest.CaptureFixture[str], events: list[str] | None
 ) -> None:
     result = watch.watch(
-        watch.Watch(json_output=True),
+        watch.Watch(json_output=True, events=events),
         FakeEventClient,
         FakeControlClient,
     )
@@ -72,8 +77,9 @@ def test_json_watch_subscribes_before_snapshot_and_stops(
     assert result == 0
     lines = capsys.readouterr().out.splitlines()
     assert json.loads(lines[0])['type'] == 'status_snapshot_result'
-    assert json.loads(lines[1])['name'] == 'rows'
-    assert json.loads(lines[2])['name'] == 'stopped'
+    assert [json.loads(line)['name'] for line in lines[1:]] == (
+        ['rows', 'stopped'] if events is None else events
+    )
 
 
 def test_watch_reports_event_stream_closure_without_stop(

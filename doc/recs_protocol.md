@@ -816,7 +816,8 @@ events.start()
 
 The callback runs on the event client's background reader thread. Keep the
 `EventClient` alive for as long as events are needed and call `events.close()`
-to disconnect.
+to disconnect. Pass `events=['listening_state', 'shutdown', 'stopped']` to
+receive only those event names. Omitting `events` subscribes to every event.
 
 The bundled terminal client performs this subscription and displays the live
 rows, warnings, buffer pressure, dropped frames, card-replacement state, and an
@@ -825,11 +826,13 @@ estimated disk-space countdown:
 ```console
 recs watch
 recs watch --json
+recs watch --json --events listening_state shutdown stopped
 ```
 
 The JSON form writes the initial `status_snapshot` followed by each public event
 as one JSON object per line. Neither form starts a recorder or polls the selected
-recorder.
+recorder. `--events` filters the stream after the initial snapshot. Include
+`shutdown` or `stopped` if the watcher should recognize a normal server shutdown.
 
 recs publishes these events:
 
@@ -980,3 +983,5 @@ A request contains a command and all command-specific fields in `params`:
 An event client performs the same handshake on the event endpoint, then sends
 `{"type":"subscribe"}` and keeps the connection open. Every subsequent line
 is a reccy `event` object until the client or server closes the connection.
+To receive only named events, send a subscription such as
+`{"type":"subscribe","events":["listening_state","shutdown","stopped"]}`.

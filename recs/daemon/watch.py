@@ -23,7 +23,9 @@ MAX_PENDING_EVENTS = 1024
 
 
 class Watch(BaseModel, frozen=True):
-    json_output: Annotated[bool, tyro.conf.arg(name='--json')] = False
+    json_output: Annotated[bool, tyro.conf.arg(name='json')] = False
+    events: list[str] | None = None
+    """Event names to receive with --json."""
     listening: bool = False
     """Stream the combined listening state of all instances over stdin/stdout."""
 
@@ -118,6 +120,7 @@ def watch(
         event_endpoint or paths.external_event_endpoint(),
         watcher.receive,
         role='recs-watch',
+        events=command.events,
     )
     try:
         events.start()
@@ -158,11 +161,17 @@ def main(argv: list[str]) -> int:
             description='Watch a running recs instance.',
         )
         if command.listening:
-            if selector != instances.Selector() or command.json_output:
+            if (
+                selector != instances.Selector()
+                or command.json_output
+                or command.events is not None
+            ):
                 raise ValueError('--listening cannot be combined with other options')
             from .listening import watch_listening
 
             return watch_listening()
+        if command.events is not None and not command.json_output:
+            raise ValueError('--events requires --json')
         target = instances.resolve(selector)
     except ValueError as error:
         print(error, file=sys.stderr)
