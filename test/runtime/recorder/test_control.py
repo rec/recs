@@ -11,7 +11,10 @@ from recs.cfg.cfg import Cfg
 from recs.cfg.track import Track
 from recs.daemon import external_ipc, gui_protocol
 from recs.musicians import SourceMusician
-from recs.recording.session_record import MarkerPosition, read
+from recs.osc.config import Node
+from recs.osc.recorder import OscNodeRecorder
+from recs.recording import recording_paths
+from recs.recording.session_record import EventRecord, MarkerPosition, read
 from recs.runtime import (
     disk_space_controller,
     recorder,
@@ -720,7 +723,22 @@ def test_control_request_pauses_and_resumes_recording(
 ) -> None:
     monkeypatch.setattr(recorder, 'DevicePoller', FakePoller)
     monkeypatch.setattr(recorder, 'SourceProcess', FakeSourceProcess)
-    rec = Recorder(Cfg(include=['Mic'], output_directory=str(tmp_path), silent=True))
+    mount = tmp_path / 'recordings'
+    mount.mkdir()
+    mounted = True
+    monkeypatch.setattr(Path, 'is_mount', lambda path: path == mount and mounted)
+    monkeypatch.setattr(
+        recording_paths,
+        'mounted_disk',
+        lambda path: (
+            recording_paths.MountedDisk(mount, 'test-disk') if mounted else None
+        ),
+    )
+    nodes = tmp_path / 'osc.toml'
+    nodes.touch()
+    rec = Recorder(
+        Cfg(include=['Mic'], output_directory=str(mount), osc_nodes=nodes, silent=True)
+    )
     mic_info = next(info for info in DEVICES if info['name'] == 'Mic')
     assert rec._devices.poller is not None
     rec._devices.poller.snapshots = [[mic_info]]
@@ -731,12 +749,27 @@ def test_control_request_pauses_and_resumes_recording(
         gui_protocol.PauseRecording(type='pause_recording')
     )
     resume = FakeControlRequest(gui_protocol.ResumeRecording(type='resume_recording'))
-    rec.live = FakeControlDisplay([pause, repeated_pause, resume])
+    rec.live = FakeControlDisplay([pause, repeated_pause])
+    osc = OscNodeRecorder(
+        Node(name='X18'), rec.session_directory, lambda _: None, rec.session.write, None
+    )
+    rec._osc.nodes['X18'] = osc
     rec._start_record()
+    rec.session.write(EventRecord(type='key_pressed', key='a', timestamp='now'))
+    old_record = record_path(rec)
+    assert rec.session.record_writer is not None
+    assert rec.session.key_writer is not None
+    assert osc.writer is not None
+    outputs = (
+        rec.session.record_writer.fp,
+        rec.session.key_writer.output,
+        osc.writer.output,
+    )
 
     rec._receive_control_requests()
 
-    assert not rec._control.recording_paused
+    assert rec._control.recording_paused
+    assert all(f.closed for f in outputs)
     assert pause.responses == [
         gui_protocol.RecordingState(
             type='recording_state', paused=True, was_paused=False
@@ -751,9 +784,36 @@ def test_control_request_pauses_and_resumes_recording(
     assert not rec._devices.hardware['Mic'].started
     assert rec._devices.hardware['Mic'].stop_count == 1
     assert rec._devices.hardware['Mic'].join_count == 1
-    records = read_jsonl(record_path(rec))
-    assert records[1]['type'] == 'recording_paused'
-    assert records[2]['type'] == 'recording_resumed'
+    records = read_jsonl(old_record)
+    assert sum(r['type'] == 'recording_paused' for r in records) == 1
+    assert records[-1]['type'] == 'footer'
+
+    removed_disk = mount.rename(tmp_path / 'removed-disk')
+    mount.mkdir()
+    mounted = False
+    rec._disk_space_controller.monitor_disk_space()
+    rec._osc.poll()
+    rec._midi.poll()
+    with pytest.raises(RecsError, match='is mounted'):
+        rec._control.resume_recording('resume_recording')
+    assert rec._control.recording_paused
+    assert not list(mount.iterdir())
+
+    mounted = True
+    resume_time = rec.session_start_time + 2
+    monkeypatch.setattr(recorder.times, 'timestamp', lambda: resume_time)
+    rec.live = FakeControlDisplay([resume])
+    rec._receive_control_requests()
+
+    assert resume.responses == [
+        gui_protocol.RecordingState(type='recording_state', paused=False)
+    ]
+    assert old_record != record_path(rec)
+    assert (removed_disk / old_record.relative_to(mount)).is_file()
+    assert any(r['type'] == 'recording_resumed' for r in read_jsonl(record_path(rec)))
+    assert osc.writer is not None
+    assert osc.writer.path.is_relative_to(rec.session_directory)
+    rec._finish_record()
 
 
 def test_control_request_reports_device_and_disk_status(

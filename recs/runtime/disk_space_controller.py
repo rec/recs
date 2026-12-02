@@ -47,6 +47,8 @@ class DiskSpaceController:
         self.refresh_recording_disk = refresh_recording_disk
 
     def monitor_disk_space(self) -> None:
+        if self.recording.recording_paused and not self.monitor.paused:
+            return
         now = monotonic()
         if not self.monitor.ready(now):
             return

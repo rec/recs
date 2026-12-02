@@ -618,10 +618,10 @@ and 8 MiB of serialized event data during replacement.
 directory is not on a mounted recording disk with a discoverable filesystem
 UUID.
 
-`pause_recording` closes active audio recordings and prevents further audio
-recording. `resume_recording` clears that global pause, allowing audio sources
-to begin writing new files. MIDI and OSC recording continue while audio is
-paused. Both transitions are recorded in the record.
+`pause_recording` drains audio and closes the session journal and all recording
+outputs before replying. The session ends with a pause event. You can unmount
+the recording disk after the reply. `resume_recording` starts a new session
+with a resume event and requires the recording mount to be available again.
 
 Use `status_snapshot` to read the resulting `recording.paused` state.
 

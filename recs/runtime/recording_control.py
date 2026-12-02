@@ -78,7 +78,8 @@ class RecordingControl:
         osc_status: Callable[[], list[dict[str, object]]],
         record_path: Callable[[], Path],
         receive_pending_updates: Callable[[], None],
-        finish_record: Callable[[], None],
+        close_paused_record: Callable[[], None],
+        reopen_paused_record: Callable[[], None],
         card_replace: Callable[[], gui_protocol.CardReplaceStarted],
         new_session: Callable[[], gui_protocol.NewSessionStarted],
         switch_project: Callable[[str | None], gui_protocol.ProjectSwitched],
@@ -102,7 +103,8 @@ class RecordingControl:
         self.osc_status = osc_status
         self.record_path = record_path
         self.receive_pending_updates = receive_pending_updates
-        self.finish_record = finish_record
+        self.close_paused_record = close_paused_record
+        self.reopen_paused_record = reopen_paused_record
         self.card_replace_callback = card_replace
         self.new_session_callback = new_session
         self.switch_project_callback = switch_project

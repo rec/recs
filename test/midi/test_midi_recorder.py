@@ -428,6 +428,32 @@ def test_session_close_saves_queued_midi(tmp_path: Path, stop: bool) -> None:
         capture.stop()
 
 
+def test_closed_midi_session_discards_packets_until_reopened(tmp_path: Path) -> None:
+    records: list[Record] = []
+    port = FakePort()
+    capture = MidiRecorder(
+        Cfg(output_directory=str(tmp_path)),
+        tmp_path / 'old',
+        lambda message: None,
+        records.append,
+        input_names=lambda: ['keys'],
+        open_input=lambda name: port,
+    )
+    capture.start()
+    capture.close_session()
+    port.messages.append(mido.Message('note_on', note=60))
+    capture.poll()
+    port.messages.append(mido.Message('note_on', note=61))
+    capture.open_session(tmp_path / 'new')
+    port.messages.append(mido.Message('note_on', note=62))
+    capture.stop()
+
+    finished = [r for r in records if r.type == 'file_finished']
+    assert [r.quantity_count for r in finished] == [0, 1]
+    event = MidiEvent.model_validate_json(Path(finished[1].path).read_text())
+    assert event.data == [144, 62, 64]
+
+
 def test_midi_poll_returns_when_producer_continuously_replenishes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

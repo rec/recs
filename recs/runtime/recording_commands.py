@@ -41,22 +41,28 @@ def pause_recording(
 ) -> gui_protocol.RecordingState:
     if reason != 'playback' and control.playback is not None:
         control.playback.resume_after_playback = False
+    if reason == 'pause_recording':
+        control.disk.paused = False
     if control.recording_paused:
+        control.close_paused_record()
         return recording_state(control, was_paused=True)
     control.recording_paused = True
     control.devices.stop_hardware()
     control.devices.join_hardware()
     control.receive_pending_updates()
-    control.write_entry(
-        EventRecord(
-            timestamp=timestamp_to_json(times.timestamp()),
-            type='recording_paused',
-            label=reason,
-            reason=reason,
-            current_path=str(control.cfg.directory.output_directory),
-            free_bytes=disk.free_bytes if disk else None,
+    try:
+        control.write_entry(
+            EventRecord(
+                timestamp=timestamp_to_json(times.timestamp()),
+                type='recording_paused',
+                label=reason,
+                reason=reason,
+                current_path=str(control.cfg.directory.output_directory),
+                free_bytes=disk.free_bytes if disk else None,
+            )
         )
-    )
+    finally:
+        control.close_paused_record()
     return recording_state(control, was_paused=False)
 
 
@@ -69,6 +75,9 @@ def resume_recording(
         control.playback.resume_after_playback = False
         if control.playback.runner is not None:
             control.playback.stop()
+    if control.recording_paused:
+        control.reopen_paused_record()
+    control.disk.paused = False
     control.runtime_state.resume()
     control.write_entry(
         EventRecord(

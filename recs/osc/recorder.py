@@ -82,7 +82,10 @@ class OscRecorder(Runnable):
 
     def close_session(self) -> None:
         for node in self.nodes.values():
-            node.close_output()
+            try:
+                node.close_output()
+            except OSError as error:
+                self.warning(f'Cannot close OSC node {node.node.name}: {error}')
 
     def suspend_for_card_replace(self) -> None:
         for node in self.nodes.values():
@@ -241,10 +244,9 @@ class OscNodeRecorder:
         self.write_entry(self.writer.start_entry())
 
     def close_output(self) -> None:
-        if self.writer is None:
-            return
-        self.write_entry(self.writer.finish())
-        self.writer = None
+        if (writer := self.writer) is not None:
+            self.writer = None
+            self.write_entry(writer.finish())
 
     def suspend_for_card_replace(self) -> None:
         self.close_output()

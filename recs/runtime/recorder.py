@@ -185,7 +185,8 @@ class Recorder(Runnables):
             self._osc.status,
             self._record_path,
             self._receive_pending_updates,
-            self._finish_record,
+            self._close_paused_record,
+            self._reopen_paused_record,
             self._card_replace,
             self._new_session,
             self._switch_project,
@@ -202,6 +203,7 @@ class Recorder(Runnables):
         self._control.set_playback(self._playback)
         self._card_replacement = card_replacement.CardReplacement()
         self._recording_disk = recording_paths.mounted_disk(self.session_directory)
+        self._record_outputs_paused = False
         self._calibration = calibration.Calibration(
             self.cfg,
             self._devices.hardware,
@@ -378,6 +380,7 @@ class Recorder(Runnables):
             except KeyboardInterrupt:
                 print('Interrupted', file=sys.stderr)
             finally:
+                self._playback.resume_after_playback = False
                 self._playback.stop()
                 self.external.close()
                 instances.remove(self.instance)
@@ -490,6 +493,8 @@ class Recorder(Runnables):
         )
 
     def _card_replace(self) -> gui_protocol.CardReplaceStarted:
+        if self._control.recording_paused:
+            raise RecsError('Recording is already paused for disk removal')
         result = self._card_replacement.start(
             self.cfg, self.session_directory, times.timestamp()
         )
@@ -590,6 +595,8 @@ class Recorder(Runnables):
     def _monitor_card_replacement(self) -> bool:
         if not self._card_replacement.active:
             return False
+        if self._control.recording_paused:
+            return True
         if self._output_unmounted and not self._devices.writing_is_suspended:
             return True
         recovery_failover = self._output_unmounted
@@ -792,13 +799,53 @@ class Recorder(Runnables):
             self._osc.open_session(
                 recording_paths.media_session_directory(self.session_directory, 'osc')
             )
+        self._record_outputs_paused = False
+
+    def _close_paused_record(self) -> None:
+        if any(s.is_alive for s in self._devices.files.values()):
+            self._suspend_audio_writing('pause')
+        if self.session.record_writer is not None:
+            self._record_outputs_paused = True
+        self._finish_record()
+
+    def _reopen_paused_record(self) -> None:
+        if self._card_replacement.active:
+            return
+        if self._record_outputs_paused:
+            output = self._devices.runtime_output_directory or Path(
+                self.cfg.directory.output_directory
+            )
+            if (
+                (disk := self._recording_disk) is not None
+                and output.resolve().is_relative_to(disk.path.resolve())
+                and not disk.path.is_mount()
+            ):
+                raise RecsError(f'Cannot resume recording until {disk.path} is mounted')
+            timestamp = times.timestamp()
+            self.session_start_time = timestamp
+            self.session.reset(timestamp, session_id=str(uuid.uuid4()))
+            self._set_session_directory(
+                recording_paths.session_directory(
+                    str(output), timestamp, self._control.project_name
+                )
+            )
+            try:
+                self._recording_disk = recording_paths.mounted_disk(
+                    self.session_directory
+                )
+                self._start_record()
+            except OSError as error:
+                self._finish_record()
+                raise RecsError(f'Cannot resume recording: {error}') from error
+        self._devices.set_writing_enabled(True)
 
     def _finish_record(self) -> None:
         self._midi.close_session()
-        self._osc.close_session()
-        self._flush_warning_summaries()
-        timestamp = times.timestamp()
-        self.session.finish(timestamp)
+        try:
+            self._osc.close_session()
+            self._flush_warning_summaries()
+        finally:
+            self.session.finish(times.timestamp())
 
     def _replace_cfg(self, cfg: Cfg) -> None:
         output_directory_changed = (

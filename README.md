@@ -233,7 +233,8 @@ The bare `recs` command starts capture. `recs sessions ROOT` lists recordings;
 a recording document and its media; it does not start recording. The old implicit
 `recs session PATH` listing shorthand is not supported.
 
-For a running instance, `control pause` and `control resume` affect capture.
+`control pause` closes the current recording so you can unmount its disk.
+After mounting the replacement, `control resume` starts a new session.
 `control stop`, `control pause-playback`, and `control continue` affect playback.
 Resuming capture stops playback first; stopping playback restores capture only
 when playback acquired the pause.

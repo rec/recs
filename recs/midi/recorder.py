@@ -55,6 +55,7 @@ class MidiRecorder(Runnable):
     ) -> None:
         self.cfg = cfg
         self.session_directory = session_directory
+        self.session_open = True
         self.warning = warning
         self.write_entry = write_entry
         self.write_error = write_error
@@ -91,6 +92,7 @@ class MidiRecorder(Runnable):
         super().stop()
 
     def close_session(self) -> None:
+        self.session_open = False
         for name, writer in list(self.writers.items()):
             try:
                 self._drain(name, self.ports[name])
@@ -117,7 +119,10 @@ class MidiRecorder(Runnable):
     def open_session(self, session_directory: Path) -> None:
         self.session_directory = session_directory
         for name in self.ports:
+            if not self.session_open and not self.card_replace_paused:
+                self._drain(name, self.ports[name])
             self._new_writer(name, self.timestamp())
+        self.session_open = True
         self.card_replace_paused = False
         for name, event in self.card_replace_backlog:
             if name not in self.writers:
@@ -216,8 +221,8 @@ class MidiRecorder(Runnable):
                             'MIDI card-replacement buffer full; dropping oldest events'
                         )
                 self.card_replace_backlog.append((name, event))
-            else:
-                self.writers[name].write(event)
+            elif (writer := self.writers.get(name)) is not None:
+                writer.write(event)
             self.last_message_timestamp[name] = self.timestamp()
 
     def _discover(self, now: float) -> None:
@@ -247,7 +252,7 @@ class MidiRecorder(Runnable):
             )
             port = self.open_input(name)
             writer = None
-            if not self.card_replace_paused:
+            if self.session_open and not self.card_replace_paused:
                 writer = MidiWriter(
                     self.session_directory,
                     name,
