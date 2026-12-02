@@ -141,6 +141,7 @@ def status_snapshot(control: 'RecordingControl') -> gui_protocol.StatusSnapshot:
             **recording_state(control).model_dump(exclude={'type', 'was_paused'}),
             'listening': control.listening,
         },
+        recording_tracks_count=control.recording_tracks_count,
         rows=rows,
         session_directory=str(record_path.parent),
         instance=control.instance,

@@ -357,6 +357,9 @@ class DeviceLifecycle:
         for revision in update.config_revisions_applied or []:
             self.event('cfg_applied', source=update.source_name, value=revision)
         if not update.channels:
+            if update.writing_enabled is False or update.capture_complete:
+                for channel in self.state.state[update.source_name].values():
+                    channel.is_active = False
             return
         if self.waveform_update is not None:
             self.waveform_update(

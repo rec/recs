@@ -46,6 +46,19 @@ class RecordingControl:
             s.is_alive and s.running for s in self.devices.hardware.values()
         )
 
+    @property
+    def recording_tracks_count(self) -> int:
+        if not self.cfg.general.writes_files or not self.devices.writing_enabled:
+            return 0
+        return sum(
+            c.is_active
+            for name, source in self.devices.sources.items()
+            if source.is_alive
+            and source.running
+            and name not in self.devices.writing_suspended
+            for c in self.state.state[name].values()
+        )
+
     def __init__(
         self,
         cfg: Cfg,

@@ -14,6 +14,7 @@ from recs.runtime import (
     recorder,
 )
 from recs.runtime.recorder import Recorder
+from recs.runtime.source_messages import SourceUpdate
 from test.conftest import DEVICES_FILE
 from test.runtime.recorder.fakes import ClosedDisplay, FakePoller, FakeSourceProcess
 
@@ -264,3 +265,61 @@ def test_snapshot_reports_quiet_writer_and_configured_input_never_seen(
     assert channel['write_requested'] is False
     assert channel['capture_age_seconds'] is not None
     assert channel['recorded'] == 0
+
+
+def test_recording_track_count_reports_writer_changes(
+    monkeypatch: pytest.MonkeyPatch, mock_devices: None, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(recorder, 'DevicePoller', FakePoller)
+    monkeypatch.setattr(recorder, 'SourceProcess', FakeSourceProcess)
+    events: list[tuple[str, dict[str, object]]] = []
+    monkeypatch.setattr(
+        external_ipc.ExternalServer,
+        'publish_event',
+        lambda self, name, **data: events.append((name, data)),
+    )
+    rec = Recorder(Cfg(include=['Mic'], output_directory=str(tmp_path), silent=True))
+    source = rec._devices.hardware['Mic']
+    source.start()
+    track = next(iter(rec.state.state['Mic']))
+    control = rec._control
+
+    rec._receive_update(
+        SourceUpdate(
+            channels={track: ChannelState(write_requested=True)},
+            files=[],
+            frames=0,
+            source_name='Mic',
+        )
+    )
+    assert control.status_snapshot().recording_tracks_count == 0
+    control.protocol.publish_recording_tracks_count(rec.external)
+
+    rec._receive_update(
+        SourceUpdate(
+            channels={track: ChannelState(is_active=True)},
+            files=[],
+            frames=0,
+            source_name='Mic',
+        )
+    )
+    assert control.status_snapshot().recording_tracks_count == 1
+    control.protocol.publish_recording_tracks_count(rec.external)
+    control.protocol.publish_recording_tracks_count(rec.external)
+
+    rec._devices.set_writing_enabled(False)
+    rec._receive_update(
+        SourceUpdate(
+            channels={}, files=[], frames=0, source_name='Mic', writing_enabled=False
+        )
+    )
+    control.protocol.publish_recording_tracks_count(rec.external)
+    rec._devices.set_writing_enabled(True)
+    assert control.status_snapshot().recording_tracks_count == 0
+    control.protocol.publish_recording_tracks_count(rec.external)
+
+    assert events == [
+        ('recording_tracks_count', {'count': 0}),
+        ('recording_tracks_count', {'count': 1}),
+        ('recording_tracks_count', {'count': 0}),
+    ]

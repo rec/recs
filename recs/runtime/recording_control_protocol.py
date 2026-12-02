@@ -23,6 +23,9 @@ class RecordingControlTarget(Protocol):
     @property
     def listening(self) -> bool: ...
 
+    @property
+    def recording_tracks_count(self) -> int: ...
+
     def subscribe_audio(
         self, request: gui_protocol.SubscribeAudio
     ) -> gui_protocol.AudioSubscribed: ...
@@ -122,11 +125,20 @@ class RecordingControlProtocol:
     def __init__(self, control: RecordingControlTarget) -> None:
         self.control = control
         self._listening: bool | None = None
+        self._recording_tracks_count: int | None = None
 
     def publish_listening(self, external: external_ipc.ExternalServer | None) -> None:
         if external is not None and self.control.listening != self._listening:
             self._listening = self.control.listening
             external.publish_event('listening_state', listening=self._listening)
+
+    def publish_recording_tracks_count(
+        self, external: external_ipc.ExternalServer
+    ) -> None:
+        count = self.control.recording_tracks_count
+        if count != self._recording_tracks_count:
+            self._recording_tracks_count = count
+            external.publish_event('recording_tracks_count', count=count)
 
     def receive(
         self,

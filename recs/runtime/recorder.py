@@ -427,6 +427,7 @@ class Recorder(Runnables):
                     self.state.set_online(
                         source.name for source in sources if source.running
                     )
+                    self._control.protocol.publish_recording_tracks_count(self.external)
                     if self._done(sources):
                         break
 

@@ -288,6 +288,7 @@ recorder also updates its instance descriptor and writes a
 | `osc` | Current OSC recorder states |
 | `playback` | Current recorded-audio transport state, without its `type` field |
 | `recording` | Pause state and whether the recorder is listening to hardware |
+| `recording_tracks_count` | Number of tracks with an active audio file writer |
 | `instance` | Recorder identity and endpoints |
 | `rows` | The current live-display rows described under Events |
 | `session_directory` | Absolute path of the current session directory |
@@ -840,6 +841,7 @@ recs publishes these events:
 | --- | --- |
 | `rows` | `rows` live-display records and current `errors` |
 | `listening_state` | `listening: bool`; emitted when hardware capture starts or stops, including device arrival, loss and capture pause/resume |
+| `recording_tracks_count` | `count: int`; emitted when the number of tracks with an active audio file writer changes |
 | `playback_state` | A `playback_state` object without its `type` field, published when playback starts or returns to waiting |
 | `waveform_layout` | Current track layout and waveform generation for one source |
 | `waveform` | One min/max envelope batch for one source |
@@ -850,6 +852,11 @@ recs publishes these events:
 state. Silence still counts as listening; file-backed sources do not. Subscribe
 before requesting a snapshot, and refresh the snapshot on state events rather
 than applying a potentially older queued event over a newer snapshot.
+
+Read `status_snapshot.recording_tracks_count` for the initial count. Each mono
+or stereo track contributes one while its audio file writer is active, including
+any configured quiet tail. Monitoring-only tracks and suspended writers
+contribute zero.
 
 `recs watch --listening` provides an all-instance bridge suitable for SSH. Each
 line is `{"listening":false}`, `{"listening":true}` or `{"listening":null}`

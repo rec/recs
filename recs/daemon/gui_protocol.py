@@ -377,6 +377,7 @@ class StatusSnapshot(BaseModel):
     osc: list[dict[str, object]] = Field(default_factory=list)
     playback: dict[str, object] = Field(default_factory=dict)
     recording: dict[str, bool]
+    recording_tracks_count: int
     rows: list[dict[str, object]]
     session_directory: str
     instance: InstanceIdentity
