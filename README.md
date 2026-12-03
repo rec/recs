@@ -334,6 +334,26 @@ frequency bins more than 60 dB below either channel's peak spectral power. Low
 correlation is a reason to audition a pair. It can occur with independent mono
 feeds or with intentional stereo, such as a hard-panned mix.
 
+For a long session, scan its full duration and write an interactive local report:
+
+```console
+recs session quality /path/to/session --timeline --html timeline.html
+```
+
+The terminal shows up to about 100 lines of markers, sustained stereo changes,
+and coverage. The HTML has one lane per stereo pair, separate panels for capture
+clocks, and toggles for saved markers and detected changes. Select an entry to
+zoom to it, or use the zoom and position controls and hover for RMS and
+correlation. Missing audio and intentionally suppressed silence have distinct
+patterns. The horizontal axis follows captured frames, so it excludes unknown
+lost duration. Markers without positioning evidence appear in a separate list.
+
+Use `--timeline --json` for the underlying window data. To include a coherence
+spectrum in JSON or HTML, add `--spectrum STREAM START_FRAME END_FRAME` using a
+stereo stream name and frame positions on its capture clock. The report treats
+weak correlation as evidence to audition a passage. Different players can reuse
+a pair without creating a detectable change.
+
 Search the session library without decoding media:
 
 ```console

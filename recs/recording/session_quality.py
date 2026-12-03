@@ -13,6 +13,7 @@ from ..base.errors import RecsError
 from . import audio_quality, legacy, session_record
 from .files import asset_path
 from .read import read_recording
+from .stereo_timeline import inspect_timeline, timeline_text, write_timeline_html
 
 
 class QualityCli(BaseModel, frozen=True):
@@ -25,6 +26,12 @@ class QualityCli(BaseModel, frozen=True):
     path: Annotated[Path, tyro.conf.Positional]
     json_output: Annotated[bool, tyro.conf.arg(name='json')] = False
     analyze_audio: bool = False
+    timeline: bool = False
+    """Scan the full recording and report sustained stereo changes."""
+    html: Path | None = None
+    """Write a self-contained HTML timeline to a new file."""
+    spectrum: list[str] | None = None
+    """Include coherence for a timeline interval given STREAM START_FRAME END_FRAME."""
     analysis: audio_quality.AnalysisSettings = Field(
         default_factory=audio_quality.AnalysisSettings
     )
@@ -293,6 +300,27 @@ def inspect(
 
 def main(argv: list[str]) -> int:
     command = tyro.cli(QualityCli, args=argv, prog='recs session quality')
+    if command.timeline:
+        try:
+            interval = None
+            if command.spectrum is not None:
+                if len(command.spectrum) != 3:
+                    raise RecsError('--spectrum requires STREAM START_FRAME END_FRAME')
+                stream, start, end = command.spectrum
+                interval = (stream, int(start), int(end))
+            timeline = inspect_timeline(command.path, spectrum_interval=interval)
+            if command.html is not None:
+                write_timeline_html(timeline, command.html)
+        except (OSError, RecsError, ValueError) as error:
+            raise SystemExit(str(error)) from None
+        print(
+            timeline.model_dump_json()
+            if command.json_output
+            else timeline_text(timeline)
+        )
+        return int(bool(timeline.errors))
+    if command.html is not None or command.spectrum is not None:
+        raise SystemExit('--html and --spectrum require --timeline')
     report = inspect(command.path, command.analysis if command.analyze_audio else None)
     if command.json_output:
         print(report.model_dump_json(indent=2))

@@ -1,5 +1,6 @@
 """Bounded, read-only measurements of one audio fragment."""
 
+from collections.abc import Iterable, Iterator
 from math import sqrt
 from pathlib import Path
 from typing import cast
@@ -67,6 +68,64 @@ class AudioMeasurement(BaseModel, frozen=True):
     stereo: StereoMeasurement | None = None
 
 
+class StereoWindow(BaseModel, frozen=True):
+    left_rms: float
+    right_rms: float
+    correlation: float | None = None
+
+
+def audio_blocks(
+    path: Path,
+    asset_start: int,
+    count: int,
+    width: int,
+    sample_rate: float,
+    *,
+    extent: int | None = None,
+) -> Iterator[NDArray[np.float64]]:
+    with soundfile.SoundFile(path) as audio:
+        if audio.channels != width or audio.samplerate != sample_rate:
+            raise RecsError('Audio layout or rate disagrees with the recording')
+        if asset_start + (count if extent is None else extent) > audio.frames:
+            raise RecsError('Fragment exceeds decoded audio extent')
+        audio.seek(asset_start)
+        remaining = count
+        while remaining:
+            block = cast(
+                NDArray[np.float64],
+                audio.read(min(48_000, remaining), dtype='float64', always_2d=True),
+            )
+            if not len(block):
+                raise RecsError('Audio payload ended before the requested range')
+            if not np.isfinite(block).all():
+                raise RecsError(
+                    'Audio contains non-finite samples in the analyzed range'
+                )
+            remaining -= len(block)
+            yield block
+
+
+def stereo_window(block: NDArray[np.float64]) -> StereoWindow:
+    centered = block - block.mean(axis=0)
+    left, right = np.sqrt(np.square(centered).mean(axis=0))
+    correlation = None
+    if len(block) >= _FFT_FRAMES and min(left, right) >= STEREO_ACTIVITY_RMS:
+        value = (centered[:, 0] * centered[:, 1]).mean() / (left * right)
+        correlation = float(np.clip(value, -1, 1))
+    return StereoWindow(
+        left_rms=float(left), right_rms=float(right), correlation=correlation
+    )
+
+
+def measure_coherence(
+    blocks: Iterable[NDArray[np.float64]], sample_rate: float
+) -> CoherenceSpectrum | None:
+    analysis = _StereoAnalysis(coherence=True)
+    for block in blocks:
+        analysis.add(block)
+    return analysis.spectrum(sample_rate)
+
+
 def measure(
     path: Path,
     asset: str,
@@ -110,48 +169,35 @@ def measure(
         starts[channel] = None
 
     analyzed = 0
-    with soundfile.SoundFile(path) as audio:
-        if audio.channels != width or audio.samplerate != sample_rate:
-            raise RecsError('Audio layout or rate disagrees with the recording')
-        if asset_start + count > audio.frames:
-            raise RecsError('Fragment exceeds decoded audio extent')
-        audio.seek(asset_start)
-        limit = (
-            count
-            if settings.max_seconds >= count / sample_rate
-            else int(settings.max_seconds * sample_rate)
-        )
-        while analyzed < limit:
-            block = audio.read(
-                min(48_000, limit - analyzed), dtype='float64', always_2d=True
-            )
-            if not len(block):
-                raise RecsError('Audio payload ended before the requested range')
-            if not np.isfinite(block).all():
-                raise RecsError(
-                    'Audio contains non-finite samples in the analyzed range'
-                )
-            if stereo is not None:
-                stereo.add(cast(NDArray[np.float64], block))
-            magnitude = np.abs(block)
-            peaks = np.maximum(peaks, magnitude.max(axis=0))
-            squares += np.square(block).sum(axis=0)
-            mask = magnitude >= threshold
-            near += mask.sum(axis=0)
-            for channel in range(width):
-                active = mask[:, channel]
-                boundaries = np.flatnonzero(np.diff(active.astype(np.int8))) + 1
-                if active[0] and starts[channel] is None:
-                    starts[channel] = analyzed
-                elif not active[0]:
-                    finish(channel, analyzed)
-                for boundary in boundaries:
-                    position = analyzed + int(boundary)
-                    if active[boundary]:
-                        starts[channel] = position
-                    else:
-                        finish(channel, position)
-            analyzed += len(block)
+    limit = (
+        count
+        if settings.max_seconds >= count / sample_rate
+        else int(settings.max_seconds * sample_rate)
+    )
+    for block in audio_blocks(
+        path, asset_start, limit, width, sample_rate, extent=count
+    ):
+        if stereo is not None:
+            stereo.add(block)
+        magnitude = np.abs(block)
+        peaks = np.maximum(peaks, magnitude.max(axis=0))
+        squares += np.square(block).sum(axis=0)
+        mask = magnitude >= threshold
+        near += mask.sum(axis=0)
+        for channel in range(width):
+            active = mask[:, channel]
+            boundaries = np.flatnonzero(np.diff(active.astype(np.int8))) + 1
+            if active[0] and starts[channel] is None:
+                starts[channel] = analyzed
+            elif not active[0]:
+                finish(channel, analyzed)
+            for boundary in boundaries:
+                position = analyzed + int(boundary)
+                if active[boundary]:
+                    starts[channel] = position
+                else:
+                    finish(channel, position)
+        analyzed += len(block)
     for channel in range(width):
         finish(channel, analyzed)
     return AudioMeasurement(
@@ -189,16 +235,13 @@ class _StereoAnalysis:
     def add(self, block: NDArray[np.float64]) -> None:
         if len(block) < _FFT_FRAMES:
             return
-        centered = block - block.mean(axis=0)
-        rms = np.sqrt(np.square(centered).mean(axis=0))
-        left, right = rms >= 0.001  # -60 dBFS
+        window = stereo_window(block)
         self.windows += 1
-        self.left_active += int(left)
-        self.right_active += int(right)
-        if not (left and right):
+        self.left_active += int(window.left_rms >= STEREO_ACTIVITY_RMS)
+        self.right_active += int(window.right_rms >= STEREO_ACTIVITY_RMS)
+        if window.correlation is None:
             return
-        correlation = (centered[:, 0] * centered[:, 1]).mean() / (rms[0] * rms[1])
-        self.correlations.append(float(np.clip(correlation, -1, 1)))
+        self.correlations.append(window.correlation)
         if self.power is not None:
             segments = np.lib.stride_tricks.sliding_window_view(
                 block, _FFT_FRAMES, axis=0
@@ -215,7 +258,18 @@ class _StereoAnalysis:
             if self.correlations
             else (None, None, None)
         )
-        spectrum = None
+        return StereoMeasurement(
+            windows=self.windows,
+            left_active_windows=self.left_active,
+            right_active_windows=self.right_active,
+            correlation_windows=len(self.correlations),
+            correlation_p10=p10,
+            correlation_median=median,
+            correlation_p90=p90,
+            coherence=self.spectrum(sample_rate),
+        )
+
+    def spectrum(self, sample_rate: float) -> CoherenceSpectrum | None:
         if self.power is not None and self.segments >= 2:
             # Mask bins more than 60 dB below either channel's peak spectral power.
             valid = np.all(
@@ -227,24 +281,16 @@ class _StereoAnalysis:
                 out=np.zeros_like(self.cross.real),
                 where=valid,
             )
-            spectrum = CoherenceSpectrum(
+            return CoherenceSpectrum(
                 bin_width_hz=sample_rate / _FFT_FRAMES,
                 magnitude_squared=[
                     float(v) if ok else None
                     for v, ok in zip(np.clip(values, 0, 1), valid, strict=True)
                 ],
             )
-        return StereoMeasurement(
-            windows=self.windows,
-            left_active_windows=self.left_active,
-            right_active_windows=self.right_active,
-            correlation_windows=len(self.correlations),
-            correlation_p10=p10,
-            correlation_median=median,
-            correlation_p90=p90,
-            coherence=spectrum,
-        )
+        return None
 
 
+STEREO_ACTIVITY_RMS = 0.001  # -60 dBFS
 _FFT_FRAMES = 2048
 _HANN = np.hanning(_FFT_FRAMES)
