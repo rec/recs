@@ -29,7 +29,7 @@ from ufor.streams import AudioType
 from ufor.time import Rate, Timebase
 
 from ..base.errors import RecsError
-from ..musicians import SourceMusician
+from ..musicians import SourceMusician, remove_assignment, replace_assignment
 from . import session_record
 from .files import asset_content, asset_path, sealed_asset, verify_events
 from .losses import preserve_audio_losses
@@ -526,27 +526,26 @@ def _musician_assignment_observations(
     entries: list[session_record.Record], header: session_record.SessionHeader
 ) -> list[MusicianAssignmentObservation]:
     assignments = dict(header.channel_musicians or {})
-    result = [
-        MusicianAssignmentObservation(
-            observed_at=header.started_at,
-            source_name=source,
-            musician=assignment.musician,
-            channels=assignment.channels,
-        )
-        for source, assignment in sorted(assignments.items())
-    ]
+    result: list[MusicianAssignmentObservation] = []
 
-    def observe(source: str, timestamp: str) -> None:
-        assignment = assignments.get(source)
-        result.append(
+    def observe(source: str, timestamp: str, *, clear: bool = False) -> None:
+        current = assignments.get(source, [])
+        if clear or not current:
+            result.append(
+                MusicianAssignmentObservation(observed_at=timestamp, source_name=source)
+            )
+        result.extend(
             MusicianAssignmentObservation(
                 observed_at=timestamp,
                 source_name=source,
-                musician=assignment.musician if assignment else None,
-                channels=assignment.channels if assignment else [],
+                musician=a.musician,
+                channels=a.channels,
             )
+            for a in current
         )
 
+    for source in sorted(assignments):
+        observe(source, header.started_at)
     for entry in entries:
         if not isinstance(entry, session_record.EventRecord):
             continue
@@ -554,45 +553,47 @@ def _musician_assignment_observations(
             if entry.source is None:
                 raise RecsError('Musician assignment has no source')
             try:
-                assignments[entry.source] = SourceMusician.model_validate(entry.value)
+                assignment = SourceMusician.model_validate(entry.value)
             except ValidationError as error:
                 raise RecsError(f'Invalid musician assignment: {error}') from error
-            observe(entry.source, entry.timestamp)
+            previous = assignments.get(entry.source, [])
+            replace_assignment(assignments, entry.source, assignment)
+            observe(
+                entry.source,
+                entry.timestamp,
+                clear=bool(previous and len(assignments[entry.source]) > 1),
+            )
         elif entry.type == 'musician_removed_from_channels':
             if entry.source is None or not isinstance(entry.value, dict):
                 raise RecsError('Musician removal has no source or value')
-            previous = assignments.get(entry.source)
+            name = entry.value.get('name')
             channels = entry.value.get('channels')
+            previous = assignments.get(entry.source, [])
+            assigned = {c for a in previous if a.musician == name for c in a.channels}
             if (
-                previous is None
-                or entry.value.get('name') != previous.musician
+                not isinstance(name, str)
+                or not assigned
                 or not isinstance(channels, list)
-                or any(type(channel) is not int for channel in channels)
-                or not set(channels) <= set(previous.channels)
+                or any(type(c) is not int for c in channels)
+                or not set(channels) <= assigned
             ):
                 raise RecsError('Musician removal disagrees with its assignment')
-            remaining = (
-                [c for c in previous.channels if c not in channels] if channels else []
-            )
-            if remaining:
-                assignments[entry.source] = previous.model_copy(
-                    update={'channels': remaining}
-                )
-            else:
-                del assignments[entry.source]
-            observe(entry.source, entry.timestamp)
+            remove_assignment(assignments, entry.source, name, channels)
+            observe(entry.source, entry.timestamp, clear=len(previous) > 1)
         elif entry.type == 'musician_deleted':
             if not isinstance(entry.value, dict) or not isinstance(
                 entry.value.get('sources'), list
             ):
                 raise RecsError('Musician deletion has no sources')
+            name = entry.value.get('name')
             for source in entry.value['sources']:
                 if (
-                    not isinstance(source, str)
-                    or source not in assignments
-                    or assignments[source].musician != entry.value.get('name')
+                    not isinstance(name, str)
+                    or not isinstance(source, str)
+                    or not any(a.musician == name for a in assignments.get(source, []))
                 ):
                     raise RecsError('Musician deletion disagrees with its assignment')
-                del assignments[source]
-                observe(source, entry.timestamp)
+                previous_count = len(assignments[source])
+                remove_assignment(assignments, source, name, [])
+                observe(source, entry.timestamp, clear=previous_count > 1)
     return result

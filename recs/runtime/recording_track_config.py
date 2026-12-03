@@ -8,7 +8,7 @@ from recs.cfg import settings
 from recs.cfg.track import Track
 from recs.cfg.track_names import SourceTrackNames, validate_track_names
 from recs.daemon import gui_protocol
-from recs.musicians import SourceMusician
+from recs.musicians import SourceMusician, remove_assignment, replace_assignment
 
 from ..recording.session_record import EventRecord, WarningRecord, timestamp_to_json
 from .source_process import SourceProcess
@@ -173,11 +173,11 @@ def delete_musician(
     del control.musicians[request.name]
     removed = [
         source
-        for source, assignment in control.channel_musicians.items()
-        if assignment.musician == request.name
+        for source, assignments in control.channel_musicians.items()
+        if any(a.musician == request.name for a in assignments)
     ]
     for source in removed:
-        del control.channel_musicians[source]
+        remove_assignment(control.channel_musicians, source, request.name, [])
     control.write_entry(
         EventRecord(
             timestamp=timestamp_to_json(times.timestamp()),
@@ -201,20 +201,11 @@ def assign_musician(
         raise RecsError('Musician channels must be unique and ascending')
     if request.channels[0] <= 0 or request.channels[-1] > source.source.channels:
         raise RecsError(f'Invalid channel for device {request.source}')
-    previous = control.channel_musicians.get(request.source)
-    if previous is not None and previous.musician != request.name:
-        raise RecsError(
-            f'Source {request.source} is already assigned to {previous.musician}'
-        )
     assignment = SourceMusician(
-        musician=request.name,
-        channels=sorted(
-            set(request.channels) | set(previous.channels if previous else [])
-        ),
-        track_name=request.track_name,
+        musician=request.name, channels=request.channels, track_name=request.track_name
     )
-    control.channel_musicians[request.source] = assignment
     _set_musician_track_names(control, source, assignment)
+    replace_assignment(control.channel_musicians, request.source, assignment)
     control.write_entry(
         EventRecord(
             timestamp=timestamp_to_json(times.timestamp()),
@@ -237,35 +228,30 @@ def remove_musician(
             raise RecsError('Musician channels require a source')
         sources = [
             source
-            for source, assignment in control.channel_musicians.items()
-            if assignment.musician == request.name
+            for source, assignments in control.channel_musicians.items()
+            if any(a.musician == request.name for a in assignments)
         ]
         if not sources:
             raise RecsError(f'Musician {request.name} has no channel assignments')
         for source in sources:
-            del control.channel_musicians[source]
+            remove_assignment(control.channel_musicians, source, request.name, [])
             _record_musician_removal(control, request.name, source, [])
         save_settings(control)
         return gui_protocol.MusicianAssignmentRemoved(
             type='musician_assignment_removed'
         )
-    assignment = control.channel_musicians.get(request.source)
-    if assignment is None or assignment.musician != request.name:
-        raise RecsError(f'Musician {request.name} is not assigned to {request.source}')
-    channels = request.channels or assignment.channels
-    if not set(channels) <= set(assignment.channels):
+    assigned = {
+        c
+        for a in control.channel_musicians.get(request.source, [])
+        if a.musician == request.name
+        for c in a.channels
+    }
+    channels = request.channels or sorted(assigned)
+    if not channels or not set(channels) <= assigned:
         raise RecsError(
             f'Musician {request.name} is not assigned to all requested channels'
         )
-    remaining = [channel for channel in assignment.channels if channel not in channels]
-    if remaining:
-        control.channel_musicians[request.source] = SourceMusician(
-            musician=request.name,
-            channels=remaining,
-            track_name=assignment.track_name,
-        )
-    else:
-        del control.channel_musicians[request.source]
+    remove_assignment(control.channel_musicians, request.source, request.name, channels)
     _record_musician_removal(control, request.name, request.source, channels)
     save_settings(control)
     return gui_protocol.MusicianAssignmentRemoved(

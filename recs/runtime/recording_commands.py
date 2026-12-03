@@ -198,6 +198,7 @@ def device_status(control: 'RecordingControl') -> list[dict[str, object]]:
             {
                 'channels': device.channels,
                 'name': name,
+                'display_name': device.name,
                 'online': name in control.devices.present,
                 'sample_rate': device.samplerate,
             }

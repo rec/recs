@@ -55,7 +55,7 @@ class FakeControl:
         self.track_names: SourceTrackNames = {}
         self.saved_tracks: dict[str, list[settings.TrackSettings]] = {}
         self.musicians: dict[str, Musician] = {}
-        self.channel_musicians: dict[str, SourceMusician] = {}
+        self.channel_musicians: dict[str, list[SourceMusician]] = {}
         self.records: list[Record] = []
         self.cfg_revision = 0
         self.cfgs: list[Cfg] = []
@@ -89,13 +89,14 @@ def test_musician_assignment_requires_one_musician_per_source() -> None:
 
     assert assigned.assignment == SourceMusician(musician='mike', channels=[1])
     assert control.track_names == {'Ext': {'1 + mike': 1}}
-    with pytest.raises(RecsError, match='already assigned to mike'):
-        recording_track_config.assign_musician(
-            control,
-            gui_protocol.AssignMusician(
-                type='assign_musician', name='sara', source='Ext', channels=[2]
-            ),
-        )
+    other = recording_track_config.assign_musician(
+        control,
+        gui_protocol.AssignMusician(
+            type='assign_musician', name='sara', source='Ext', channels=[2]
+        ),
+    )
+    assert other.assignment == SourceMusician(musician='sara', channels=[2])
+    assert control.track_names == {'Ext': {'1 + mike': 1, '2 + sara': 2}}
 
     removed = recording_track_config.remove_musician(
         control,
@@ -105,8 +106,9 @@ def test_musician_assignment_requires_one_musician_per_source() -> None:
     )
 
     assert removed.channels == [1]
-    assert control.channel_musicians == {}
+    assert control.channel_musicians == {'Ext': [other.assignment]}
     assert [record.type for record in control.records] == [
+        'musician_assigned',
         'musician_assigned',
         'musician_removed_from_channels',
     ]
@@ -136,7 +138,7 @@ def test_musician_edit_and_delete_update_assignments() -> None:
     control.musicians['mike'] = Musician(
         name='mike', other_names=['Michael'], links=['insta:mike']
     )
-    control.channel_musicians['Ext'] = SourceMusician(musician='mike', channels=[1])
+    control.channel_musicians['Ext'] = [SourceMusician(musician='mike', channels=[1])]
 
     updated = recording_track_config.edit_musician(
         control,

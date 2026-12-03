@@ -12,7 +12,7 @@ from recs.cfg.track import Track
 from recs.cfg.track_names import SourceTrackNames
 from recs.daemon import gui_protocol
 from recs.daemon.instances import InstanceIdentity
-from recs.musicians import SourceMusician
+from recs.musicians import MusicianAssignments
 
 from ..recording import recording_session
 from ..recording.session_record import Record
@@ -65,7 +65,7 @@ class RecordingControl:
         saved_tracks: dict[str, list[settings.TrackSettings]],
         track_names: SourceTrackNames,
         musicians: dict[str, Musician],
-        channel_musicians: dict[str, SourceMusician],
+        channel_musicians: MusicianAssignments,
         state: FullState,
         session: recording_session.RecordingSession,
         devices: DeviceLifecycle,

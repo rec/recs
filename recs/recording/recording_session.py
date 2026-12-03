@@ -8,7 +8,7 @@ from ufor.recording import AudioSpan
 from ufor.time import ClockObservation, Position, Rate, Timebase
 
 from recs.base.errors import RecsError
-from recs.musicians import SourceMusician
+from recs.musicians import MusicianAssignments
 from recs.recording import recording_paths, session_record
 from recs.recording.capture_events import SourceFile, capture_clock_id
 from recs.recording.events import EventWriter, host_clock_observation
@@ -52,7 +52,7 @@ class RecordingSession:
         *,
         enabled: bool,
         project_name: str | None = None,
-        channel_musicians: dict[str, SourceMusician] | None = None,
+        channel_musicians: MusicianAssignments | None = None,
     ) -> None:
         if not enabled:
             return

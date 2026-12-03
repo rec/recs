@@ -10,7 +10,7 @@ from reccy.errors import ReccyError
 
 from recs.base.errors import RecsError
 from recs.cfg.cfg import Cfg
-from recs.musicians import SourceMusician
+from recs.musicians import MusicianAssignments
 
 from .track_names import SourceTrackNames, validate_track_names
 
@@ -26,19 +26,20 @@ class Settings(BaseModel):
     track_names: SourceTrackNames = Field(default_factory=dict)
     tracks: dict[str, list[TrackSettings]] = Field(default_factory=dict)
     musicians: dict[str, Musician] = Field(default_factory=dict)
-    channel_musicians: dict[str, SourceMusician] = Field(default_factory=dict)
+    channel_musicians: MusicianAssignments = Field(default_factory=dict)
 
     @model_validator(mode='after')
     def musician_references(self) -> 'Settings':
         for name, musician in self.musicians.items():
             if name != musician.name:
                 raise ValueError(f'Musician key does not match record name: {name}')
-        for source, assignment in self.channel_musicians.items():
-            if assignment.musician not in self.musicians:
-                raise ValueError(
-                    f'Source {source} references unknown musician: '
-                    f'{assignment.musician}'
-                )
+        for source, assignments in self.channel_musicians.items():
+            for assignment in assignments:
+                if assignment.musician not in self.musicians:
+                    raise ValueError(
+                        f'Source {source} references unknown musician: '
+                        f'{assignment.musician}'
+                    )
         return self
 
     model_config = ConfigDict(frozen=True)
@@ -49,7 +50,7 @@ class LoadedSettings(BaseModel):
     track_names: SourceTrackNames = Field(default_factory=dict)
     tracks: dict[str, list[TrackSettings]] = Field(default_factory=dict)
     musicians: dict[str, Musician] = Field(default_factory=dict)
-    channel_musicians: dict[str, SourceMusician] = Field(default_factory=dict)
+    channel_musicians: MusicianAssignments = Field(default_factory=dict)
     project_name: str | None = None
 
     model_config = ConfigDict(frozen=True)
@@ -63,7 +64,7 @@ def load(
     track_names: SourceTrackNames | None = None,
     tracks: dict[str, list[TrackSettings]] | None = None,
     musicians: dict[str, Musician] | None = None,
-    channel_musicians: dict[str, SourceMusician] | None = None,
+    channel_musicians: MusicianAssignments | None = None,
     daemon: bool | None = None,
 ) -> LoadedSettings:
     track_names = track_names or {}
@@ -119,7 +120,7 @@ def save(
     *,
     project_name: str | None = None,
     musicians: dict[str, Musician] | None = None,
-    channel_musicians: dict[str, SourceMusician] | None = None,
+    channel_musicians: MusicianAssignments | None = None,
     daemon: bool | None = None,
 ) -> None:
     attributes = {

@@ -843,6 +843,7 @@ def test_control_request_reports_device_and_disk_status(
                 {
                     'channels': 1,
                     'name': 'Mic',
+                    'display_name': 'Mic',
                     'online': False,
                     'sample_rate': 48000,
                 }
@@ -1057,7 +1058,7 @@ def test_recorder_snapshots_and_records_musician_assignments(
     monkeypatch.setattr(recorder, 'DevicePoller', FakePoller)
     monkeypatch.setattr(recorder, 'SourceProcess', FakeSourceProcess)
     musicians = {'mike': Musician(name='mike', links=['insta:mike'])}
-    assignments = {'Mic': SourceMusician(musician='mike', channels=[1])}
+    assignments = {'Mic': [SourceMusician(musician='mike', channels=[1])]}
     rec = Recorder(
         Cfg(include=['Mic'], output_directory=str(tmp_path), silent=True),
         settings.LoadedSettings(

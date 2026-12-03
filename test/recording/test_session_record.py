@@ -68,7 +68,7 @@ def test_session_record_writes_device_parameters(tmp_path: Path) -> None:
 
 
 def test_session_record_preserves_channel_musician_snapshot(tmp_path: Path) -> None:
-    assignments = {'Ext': SourceMusician(musician='mike', channels=[1, 2])}
+    assignments = {'Ext': [SourceMusician(musician='mike', channels=[1, 2])]}
     writer = SessionRecordWriter(
         tmp_path / 'session-record.jsonl',
         started_at='start',
@@ -85,7 +85,7 @@ def test_finalized_recording_preserves_musician_assignment_changes(
     writer = SessionRecordWriter(
         tmp_path / 'session-record.jsonl',
         started_at='2026-09-04T12:00:00Z',
-        channel_musicians={'X18': SourceMusician(musician='mike', channels=[1, 2])},
+        channel_musicians={'X18': [SourceMusician(musician='mike', channels=[1, 2])]},
     )
     writer.write(
         EventRecord(

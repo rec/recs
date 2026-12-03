@@ -83,7 +83,7 @@ def test_saved_settings_preserve_musician_assignments(
     musicians = {
         'mike': Musician(name='mike', links=['insta:mike', 'mailto:mike@example.com'])
     }
-    assignments = {'Ext': SourceMusician(musician='mike', channels=[1, 2])}
+    assignments = {'Ext': [SourceMusician(musician='mike', channels=[1, 2])]}
 
     settings.save(
         Cfg(save_settings=True),

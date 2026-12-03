@@ -1,7 +1,7 @@
 import json
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote, unquote
@@ -11,7 +11,7 @@ from ufor.base import Identifier
 from ufor.recording import AudioSpan, Gap
 from ufor.time import ClockObservation, Timebase
 
-from recs.musicians import SourceMusician
+from recs.musicians import MusicianAssignments
 
 
 class SessionHeader(BaseModel):
@@ -25,7 +25,7 @@ class SessionHeader(BaseModel):
     continued_from: str | None = None
     application: dict[str, str] | None = None
     metadata: dict[str, object] | None = None
-    channel_musicians: dict[str, SourceMusician] | None = None
+    channel_musicians: MusicianAssignments | None = None
 
 
 class MarkerPosition(BaseModel, frozen=True):
@@ -168,7 +168,7 @@ class SessionRecord(BaseModel):
     continued_from: str | None = None
     application: dict[str, str] | None = None
     metadata: dict[str, object] | None = None
-    channel_musicians: dict[str, SourceMusician] | None = None
+    channel_musicians: MusicianAssignments | None = None
     ended_at: str | None = None
     duration_seconds: float | None = None
     events: list[EventRecord] = Field(default_factory=list)
@@ -228,7 +228,7 @@ class SessionRecordWriter:
         continued_from: str | None = None,
         application: dict[str, str] | None = None,
         metadata: dict[str, object] | None = None,
-        channel_musicians: dict[str, SourceMusician] | None = None,
+        channel_musicians: MusicianAssignments | None = None,
         sync_interval: float = 1.0,
     ) -> None:
         self.path = _available_path(path)
@@ -309,7 +309,7 @@ def read_entries(path: Path) -> tuple[list[Record], list[str]]:
 
 def timestamp_to_json(timestamp: float) -> str:
     return (
-        datetime.fromtimestamp(timestamp, timezone.utc)
+        datetime.fromtimestamp(timestamp, UTC)
         .isoformat(timespec='milliseconds')
         .replace('+00:00', 'Z')
     )
