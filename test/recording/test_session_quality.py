@@ -255,11 +255,46 @@ def test_cli_text_and_json_agree_and_advisories_do_not_fail(
     arguments = [str(session), '--analyze-audio', '--analysis.max-seconds', '1.25']
     assert session_quality.main([*arguments, '--json']) == 0
     report = json.loads(capsys.readouterr().out)
+    stereo = report['tracks'][0]['audio'][0]['stereo']
+    assert stereo['left_active_windows'] > 0
+    assert stereo['right_active_windows'] == 0
+    assert stereo['correlation_median'] is None
     assert session_quality.main(arguments) == 0
     text = capsys.readouterr().out
     for finding in report['findings']:
         assert f'{finding["severity"].upper()} {finding["kind"]}:' in text
         assert finding['evidence'] in text
+
+
+@pytest.mark.parametrize('relationship', ['same', 'inverted', 'independent'])
+def test_stereo_report_measures_signed_correlation_and_coherence(
+    session: Path, capsys: pytest.CaptureFixture[str], relationship: str
+) -> None:
+    rng = np.random.default_rng(42)
+    left = rng.normal(0, 0.1, 96_000)
+    right = {
+        'same': left * 0.5,
+        'inverted': -left,
+        'independent': rng.normal(0, 0.1, len(left)),
+    }[relationship]
+    soundfile.write(
+        session / 'take.wav', np.column_stack((left, right)), 48_000, subtype='FLOAT'
+    )
+    assert (
+        session_quality.main(
+            [str(session), '--analyze-audio', '--analysis.coherence', '--json']
+        )
+        == 0
+    )
+    report = json.loads(capsys.readouterr().out)
+    stereo = report['tracks'][0]['audio'][0]['stereo']
+    assert stereo['correlation_windows'] == 2
+    expected_correlation = {'same': 1, 'inverted': -1, 'independent': 0}[relationship]
+    assert stereo['correlation_median'] == pytest.approx(expected_correlation, abs=0.02)
+    assert stereo['coherence']['bin_width_hz'] == 48_000 / 2048
+    magnitudes = stereo['coherence']['magnitude_squared']
+    assert len(magnitudes) == 1025
+    assert np.mean(magnitudes) == pytest.approx(abs(expected_correlation), abs=0.05)
 
 
 def test_unreadable_document_fails_without_traceback(

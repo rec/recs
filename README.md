@@ -316,6 +316,24 @@ full scale. Run ranges are half-open and clipped to the analyzed range.
 Unmapped audio retains asset offsets without invented source positions. The
 report never changes the recording; use `record check` for full media integrity.
 
+For each stereo fragment, the audio report includes left and right active-window
+counts and the median, 10th, and 90th percentiles of signed correlation. It uses
+the same blocks of up to 48,000 frames as the audio scan and skips blocks shorter
+than 2,048 frames. A channel counts as active at or above −60 dBFS RMS after DC
+removal. Correlation uses only windows where both channels are active. If there
+are no such windows, the correlation fields are `null`.
+
+```console
+recs session quality /path/to/session --analyze-audio --analysis.coherence --json
+```
+
+The optional coherence spectrum uses overlapping 2,048-frame Hann windows from
+blocks where both channels are active. Each array index multiplied by
+`bin_width_hz` gives its frequency. Values range from 0 to 1, with `null` for
+frequency bins more than 60 dB below either channel's peak spectral power. Low
+correlation is a reason to audition a pair. It can occur with independent mono
+feeds or with intentional stereo, such as a hard-panned mix.
+
 Search the session library without decoding media:
 
 ```console

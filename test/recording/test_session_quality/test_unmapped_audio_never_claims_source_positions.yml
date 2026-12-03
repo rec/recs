@@ -23,4 +23,13 @@ channels:
   rms: 9.9999997e-05
   runs: []
 source_start_frame: null
+stereo:
+  coherence: null
+  correlation_median: null
+  correlation_p10: null
+  correlation_p90: null
+  correlation_windows: 0
+  left_active_windows: 2
+  right_active_windows: 0
+  windows: 2
 unexamined_frames: 24000
