@@ -1,6 +1,6 @@
 import os
 import uuid
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -41,7 +41,7 @@ def prepare_edit(
     supplied: dict[Path, RecordingScore] | None = None,
     *,
     resolver: FiniteAssetResolver | None = None,
-) -> Iterator[PreparedEdit]:
+) -> Generator[PreparedEdit]:
     if len(edit.body.media_types) != 1 or edit.body.media_types[0] != 'audio':
         raise RecsError(
             'This editor supports only media_types = ["audio"]: '

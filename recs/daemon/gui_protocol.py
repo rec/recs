@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, TypeAdapter
+from pydantic import BaseModel, Field, TypeAdapter, field_validator
 from reccy.entities import Musician
 from reccy.protocol import ipc
 
@@ -16,8 +16,14 @@ VERSION = 12
 
 class Hello(ipc.Hello):
     type: Literal['hello']
-    role: Literal['daemon', 'gui']
     version: int = VERSION
+
+    @field_validator('role')
+    @classmethod
+    def validate_role(cls, role: str) -> str:
+        if role not in ('daemon', 'gui'):
+            raise ValueError('Role must be daemon or gui')
+        return role
 
 
 class RowsMessage(BaseModel):

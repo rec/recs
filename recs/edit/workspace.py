@@ -2,7 +2,7 @@
 
 import shutil
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -11,7 +11,7 @@ from ..base.errors import RecsError
 
 
 @contextmanager
-def audio_workspace(directory: Path | None) -> Iterator[None]:
+def audio_workspace(directory: Path | None) -> Generator[None]:
     path = (directory or Path(tempfile.gettempdir())).resolve()
     if not path.is_dir():
         raise RecsError(f'Scratch directory must already exist: {path}')

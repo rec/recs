@@ -2,7 +2,7 @@ import contextlib
 import signal
 import threading
 import types
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 
 TERMINATION_SIGNAL_NAMES = ('SIGHUP', 'SIGINT', 'SIGQUIT', 'SIGTERM')
 
@@ -10,7 +10,7 @@ TERMINATION_SIGNAL_NAMES = ('SIGHUP', 'SIGINT', 'SIGQUIT', 'SIGTERM')
 @contextlib.contextmanager
 def handle_termination_signals(
     on_signal: Callable[[], None] | None = None,
-) -> Iterator[None]:
+) -> Generator[None]:
     """Run the supplied action on termination, or raise KeyboardInterrupt."""
     if threading.current_thread() is not threading.main_thread():
         yield

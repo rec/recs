@@ -1,6 +1,6 @@
 """Resolve finite uFor assets under explicit recs host authority."""
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import BinaryIO
@@ -65,7 +65,7 @@ class FiniteAssetResolver:
     @contextmanager
     def open(
         self, asset: Asset, package_root: Path, *, trusted_immutable: bool = False
-    ) -> Iterator[BinaryIO]:
+    ) -> Generator[BinaryIO]:
         """Authorize, acquire, and verify one finite asset for this use."""
         if asset.content is None:
             raise AssetCacheError(f'Asset is not a finite byte source: {asset.name}')

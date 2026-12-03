@@ -24,13 +24,19 @@ def test_protocol_parses_valid_messages() -> None:
     assert message.errors == []
 
 
-def test_protocol_parses_daemon_hello() -> None:
+@pytest.mark.parametrize('role', ['daemon', 'gui'])
+def test_protocol_parses_hello(role: str) -> None:
     message = gui_protocol.parse_message(
-        '{"type":"hello","role":"daemon","version":12}'
+        f'{{"type":"hello","role":"{role}","version":12}}'
     )
 
     assert isinstance(message, gui_protocol.Hello)
-    assert message.role == 'daemon'
+    assert message.role == role
+
+
+def test_protocol_rejects_unknown_hello_role() -> None:
+    with pytest.raises(ValidationError, match='Role must be daemon or gui'):
+        gui_protocol.parse_message('{"type":"hello","role":"other","version":12}')
 
 
 def test_protocol_parses_calibrate_request() -> None:
