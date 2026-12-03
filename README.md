@@ -298,15 +298,15 @@ This is a local, single-worker copy; do not run concurrent resumes on one stagin
 directory. Moving the final directory does not depend on the original paths in
 the progress report.
 
-`session quality` reports one document's source-local captured durations, explicit
+`session quality --no-timeline` reports source-local captured durations, explicit
 gaps, unfinished files, unresolved placement, and journal diagnostics. It does
 not follow continuation documents or hash media. Intentional silence suppression
 and discarded short captures are informational; known loss and incomplete
 evidence are warnings. Unreadable documents, journals, or analyzed audio produce
 errors and exit status 1. Advisories and warnings alone do not fail the command.
 
-Audio analysis is opt-in and reads blocks of at most 48,000 frames. By default it
-measures the first 60 seconds of each fragment and retains up to 100
+The fragment-level report selected by `--analyze-audio` reads blocks of at most
+48,000 frames. By default it measures the first 60 seconds of each fragment and retains up to 100
 near-full-scale runs per channel. Configure these limits with
 `--analysis.max-seconds` and `--analysis.max-runs`; omitted frames/runs are reported.
 `--analysis.near-full-scale-dbfs` defaults to −0.1 dBFS. These advisories do not
@@ -337,18 +337,19 @@ feeds or with intentional stereo, such as a hard-panned mix.
 For a long session, scan its full duration and write an interactive local report:
 
 ```console
-recs session quality /path/to/session --timeline --html timeline.html
+recs session quality /path/to/session --html > timeline.html
 ```
 
-The terminal shows up to about 100 lines of markers, sustained stereo changes,
-and coverage. The HTML has one lane per stereo pair, separate panels for capture
+By default the command scans the full stereo timeline and prints up to 100 lines
+of markers, sustained stereo changes, and coverage. With `--html`, stdout holds
+only the HTML report. It has one lane per stereo pair, separate panels for capture
 clocks, and toggles for saved markers and detected changes. Select an entry to
 zoom to it, or use the zoom and position controls and hover for RMS and
 correlation. Missing audio and intentionally suppressed silence have distinct
 patterns. The horizontal axis follows captured frames, so it excludes unknown
 lost duration. Markers without positioning evidence appear in a separate list.
 
-Use `--timeline --json` for the underlying window data. To include a coherence
+Use `--json` for the underlying window data. To include a coherence
 spectrum in JSON or HTML, add `--spectrum STREAM START_FRAME END_FRAME` using a
 stereo stream name and frame positions on its capture clock. The report treats
 weak correlation as evidence to audition a passage. Different players can reuse

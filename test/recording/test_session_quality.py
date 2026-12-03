@@ -300,5 +300,5 @@ def test_stereo_report_measures_signed_correlation_and_coherence(
 def test_unreadable_document_fails_without_traceback(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert session_quality.main([str(tmp_path), '--json']) == 1
+    assert session_quality.main([str(tmp_path), '--no-timeline', '--json']) == 1
     assert 'unreadable_recording' in capsys.readouterr().out

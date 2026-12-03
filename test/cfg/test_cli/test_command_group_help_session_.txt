@@ -11,7 +11,7 @@ Inspect or manage one session. Use recs sessions ROOT to list sessions.
  ----------------------------------------------------------------------------------------------------------------------
   (required)
     - show          Inspect one recorded session without verifying media.
-    - quality       Report one recording document's evidence; audio decoding is opt-in.
+    - quality       Report the stereo timeline of a saved recording.
 
                     Frame positions are source-local, half-open ranges, not cross-device alignment. Near-full-scale
                     advisories are not proof of clipping. No quietness verdicts.
@@ -168,7 +168,7 @@ usage: recs session migrate [-h] PATH [--paths-relative-to {None}|PATH]
 $ recs session quality --help
 usage: recs session quality [-h] [OPTIONS] PATH
 
-Report one recording document's evidence; audio decoding is opt-in.
+Report the stereo timeline of a saved recording.
 
 Frame positions are source-local, half-open ranges, not cross-device alignment. Near-full-scale advisories are not proof of clipping. No quietness verdicts.
 
@@ -183,11 +183,11 @@ Frame positions are source-local, half-open ranges, not cross-device alignment. 
   --json, --no-json
         (default: False)
   --analyze-audio, --no-analyze-audio
-        (default: False)
+        Show fragment-level measurements instead of the timeline. (default: False)
   --timeline, --no-timeline
-        Scan the full recording and report sustained stereo changes. (default: False)
-  --html {None}|PATH
-        Write a self-contained HTML timeline to a new file. (default: None)
+        Scan the full recording for stereo changes. Disable for metadata only. (default: True)
+  --html, --no-html
+        Emit a self-contained HTML timeline on stdout. (default: False)
   --spectrum {None}|{[STR [STR ...]]}
         Include coherence for a timeline interval given STREAM START_FRAME END_FRAME. (default: None)
 

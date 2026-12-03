@@ -1,5 +1,6 @@
 """Explain recorded quality evidence without changing a session or its media."""
 
+import sys
 from enum import StrEnum, auto
 from pathlib import Path
 from typing import Annotated
@@ -13,11 +14,11 @@ from ..base.errors import RecsError
 from . import audio_quality, legacy, session_record
 from .files import asset_path
 from .read import read_recording
-from .stereo_timeline import inspect_timeline, timeline_text, write_timeline_html
+from .stereo_timeline import inspect_timeline, timeline_html, timeline_text
 
 
 class QualityCli(BaseModel, frozen=True):
-    """Report one recording document's evidence; audio decoding is opt-in.
+    """Report the stereo timeline of a saved recording.
 
     Frame positions are source-local, half-open ranges, not cross-device alignment.
     Near-full-scale advisories are not proof of clipping. No quietness verdicts.
@@ -26,10 +27,11 @@ class QualityCli(BaseModel, frozen=True):
     path: Annotated[Path, tyro.conf.Positional]
     json_output: Annotated[bool, tyro.conf.arg(name='json')] = False
     analyze_audio: bool = False
-    timeline: bool = False
-    """Scan the full recording and report sustained stereo changes."""
-    html: Path | None = None
-    """Write a self-contained HTML timeline to a new file."""
+    """Show fragment-level measurements instead of the timeline."""
+    timeline: bool = True
+    """Scan the full recording for stereo changes. Disable for metadata only."""
+    html: bool = False
+    """Emit a self-contained HTML timeline on stdout."""
     spectrum: list[str] | None = None
     """Include coherence for a timeline interval given STREAM START_FRAME END_FRAME."""
     analysis: audio_quality.AnalysisSettings = Field(
@@ -300,7 +302,9 @@ def inspect(
 
 def main(argv: list[str]) -> int:
     command = tyro.cli(QualityCli, args=argv, prog='recs session quality')
-    if command.timeline:
+    if command.html and command.json_output:
+        raise SystemExit('--html and --json are mutually exclusive')
+    if command.timeline and not command.analyze_audio:
         try:
             interval = None
             if command.spectrum is not None:
@@ -309,18 +313,19 @@ def main(argv: list[str]) -> int:
                 stream, start, end = command.spectrum
                 interval = (stream, int(start), int(end))
             timeline = inspect_timeline(command.path, spectrum_interval=interval)
-            if command.html is not None:
-                write_timeline_html(timeline, command.html)
+            if command.html:
+                sys.stdout.buffer.write(timeline_html(timeline).encode())
+            else:
+                print(
+                    timeline.model_dump_json()
+                    if command.json_output
+                    else timeline_text(timeline)
+                )
         except (OSError, RecsError, ValueError) as error:
             raise SystemExit(str(error)) from None
-        print(
-            timeline.model_dump_json()
-            if command.json_output
-            else timeline_text(timeline)
-        )
         return int(bool(timeline.errors))
-    if command.html is not None or command.spectrum is not None:
-        raise SystemExit('--html and --spectrum require --timeline')
+    if command.html or command.spectrum is not None:
+        raise SystemExit('--html and --spectrum are only available in timeline mode')
     report = inspect(command.path, command.analysis if command.analyze_audio else None)
     if command.json_output:
         print(report.model_dump_json(indent=2))

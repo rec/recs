@@ -401,7 +401,7 @@ Inspect or manage one session. Use recs sessions ROOT to list sessions.
  ----------------------------------------------------------------------------------------------------------------------
   (required)
     - show          Inspect one recorded session without verifying media.
-    - quality       Report one recording document's evidence; audio decoding is opt-in.
+    - quality       Report the stereo timeline of a saved recording.
 
                     Frame positions are source-local, half-open ranges, not cross-device alignment. Near-full-scale
                     advisories are not proof of clipping. No quietness verdicts.

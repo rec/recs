@@ -281,11 +281,10 @@ def timeline_text(report: TimelineReport) -> str:
     return '\n'.join(lines)
 
 
-def write_timeline_html(report: TimelineReport, output: Path) -> None:
+def timeline_html(report: TimelineReport) -> str:
     template = Path(__file__).with_name('stereo_timeline.html').read_bytes().decode()
     data = report.model_dump_json().replace('<', '\\u003c')
-    with output.open('x', encoding='utf-8') as file:
-        file.write(template.replace('__TIMELINE_DATA__', data, 1))
+    return template.replace('__TIMELINE_DATA__', data, 1)
 
 
 def _unique_fragments(stream: AudioStream) -> list[AudioFragment]:

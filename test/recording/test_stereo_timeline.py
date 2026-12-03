@@ -113,23 +113,8 @@ def test_timeline_finds_reused_pair_and_preserves_audition_positions(
     timeline_session: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     before = {p.name: p.stat().st_mtime_ns for p in timeline_session.iterdir()}
-    output = timeline_session.parent / 'timeline.html'
-    assert (
-        main(
-            [
-                str(timeline_session),
-                '--timeline',
-                '--html',
-                str(output),
-                '--spectrum',
-                'pair-5-6',
-                '0',
-                str(3 * RATE),
-                '--json',
-            ]
-        )
-        == 0
-    )
+    arguments = [str(timeline_session), '--spectrum', 'pair-5-6', '0', str(3 * RATE)]
+    assert main([*arguments, '--json']) == 0
     report = TimelineReport.model_validate_json(capsys.readouterr().out)
     lane = report.lanes[0]
     assert lane.end == 250 * 60 * RATE
@@ -148,7 +133,11 @@ def test_timeline_finds_reused_pair_and_preserves_audition_positions(
     assert report.unpositioned[0].label == 'Loose note'
     assert report.coherence is not None and report.coherence.spectrum is not None
     assert report.coherence.spectrum.magnitude_squared[100] == pytest.approx(1)
-    html = output.read_text()
+    assert main([*arguments, '--html']) == 0
+    output = capsys.readouterr()
+    assert output.err == ''
+    html = output.out
+    assert html.startswith('<!doctype html>\n')
     embedded = html.split('<script type="application/json" id="timeline-data">')[
         1
     ].split('</script>')[0]
@@ -161,11 +150,14 @@ def test_text_budget_keeps_overflow_markers_in_html(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     path = make_session(tmp_path, 103)
-    output = path / 'timeline.html'
-    assert main([str(path), '--timeline', '--html', str(output)]) == 0
+    assert main([str(path)]) == 0
     report = capsys.readouterr().out
     assert len(report.splitlines()) <= 100
     assert 'Omitted 3 findings and 7 markers.' in report
-    assert 'marker 102' in output.read_text()
-    with pytest.raises(SystemExit, match='File exists'):
-        main([str(path), '--timeline', '--html', str(output)])
+    assert main([str(path), '--html']) == 0
+    assert 'marker 102' in capsys.readouterr().out
+
+
+def test_html_and_json_are_mutually_exclusive(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match='mutually exclusive'):
+        main([str(tmp_path), '--html', '--json'])
