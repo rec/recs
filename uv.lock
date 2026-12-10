@@ -679,7 +679,7 @@ wheels = [
 [[package]]
 name = "reccy"
 version = "0.2.1"
-source = { git = "https://github.com/rec/reccy.git?branch=main#be578df7f00070407492bc2120b972561850302f" }
+source = { git = "https://github.com/rec/reccy.git?branch=main#f6c94ed1abb918a57c9b124e4b1b3b3c4d95efcd" }
 dependencies = [
     { name = "pint" },
     { name = "pydantic" },
