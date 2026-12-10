@@ -158,6 +158,35 @@ def test_musician_edit_and_delete_update_assignments() -> None:
     assert control.channel_musicians == {}
 
 
+def test_people_profile_rename_updates_current_track_labels() -> None:
+    control = FakeControl(Cfg(silent=True), source_process(['1', '2']))
+    control.musicians['tom'] = Musician(name='tom', display_name='Tom')
+    for channel in [1, 2]:
+        recording_track_config.assign_musician(
+            control,
+            gui_protocol.AssignMusician(
+                type='assign_musician',
+                name='tom',
+                source='Ext',
+                channels=[channel],
+                instrument='Synth',
+            ),
+        )
+    updated = recording_track_config.edit_musician(
+        control,
+        gui_protocol.EditMusician(
+            type='edit_musician', name='tom', display_name='Tom A.', who='Performer'
+        ),
+    )
+    assert updated.musician.instruments == ['Synth']
+    assert updated.musician.who == 'Performer'
+    assert control.track_names == {
+        'Ext': {'1 · Tom A. · Synth': 1, '2 · Tom A. · Synth': 2}
+    }
+    assert control.devices.track_names == control.track_names
+    assert control.state.track_names == control.track_names
+
+
 def test_musician_assignment_names_a_complete_stereo_track() -> None:
     source = source_process(['1-2'])
     control = FakeControl(Cfg(silent=True), source)

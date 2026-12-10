@@ -124,7 +124,7 @@ def add_musician(
             value=musician.model_dump(),
         )
     )
-    save_settings(control)
+    save_settings(control, required=bool(musician.display_name))
     return gui_protocol.MusicianResult(type='musician', musician=musician)
 
 
@@ -152,7 +152,12 @@ def edit_musician(
             values[field] = []
         elif value is not None:
             values[field] = value
+    for field in ('display_name', 'who', 'instruments'):
+        if (value := getattr(request, field)) is not None:
+            values[field] = value
     updated = Musician.model_validate(values)
+    if updated.display_name != musician.display_name:
+        rename_musician_tracks(control, musician, updated)
     control.musicians[updated.name] = updated
     control.write_entry(
         EventRecord(
@@ -161,7 +166,13 @@ def edit_musician(
             value=updated.model_dump(),
         )
     )
-    save_settings(control)
+    save_settings(
+        control,
+        required=any(
+            getattr(request, f) is not None
+            for f in ('display_name', 'who', 'instruments')
+        ),
+    )
     return gui_protocol.MusicianResult(type='musician', musician=updated)
 
 
@@ -201,10 +212,30 @@ def assign_musician(
         raise RecsError('Musician channels must be unique and ascending')
     if request.channels[0] <= 0 or request.channels[-1] > source.source.channels:
         raise RecsError(f'Invalid channel for device {request.source}')
+    musician = control.musicians[request.name]
+    instrument = request.instrument
     assignment = SourceMusician(
-        musician=request.name, channels=request.channels, track_name=request.track_name
+        musician=request.name,
+        channels=request.channels,
+        track_name=request.track_name,
+        instrument=instrument,
     )
-    _set_musician_track_names(control, source, assignment)
+    if instrument is None:
+        _set_musician_track_names(control, source, assignment)
+    else:
+        label = musician_track_label(musician, request.channels, instrument)
+        control.track_names = updated_track_names(
+            control,
+            request.source,
+            [gui_protocol.ChannelTrack(channels=request.channels, name=label)],
+        )
+        control.devices.set_track_names(control.track_names)
+        control.state.set_track_names(control.track_names)
+        if instrument and instrument not in musician.instruments:
+            musician = musician.model_copy(
+                update={'instruments': [*musician.instruments, instrument]}
+            )
+            control.musicians[musician.name] = musician
     replace_assignment(control.channel_musicians, request.source, assignment)
     control.write_entry(
         EventRecord(
@@ -214,9 +245,61 @@ def assign_musician(
             value=assignment.model_dump(),
         )
     )
-    save_settings(control)
+    save_settings(control, required=instrument is not None)
     return gui_protocol.MusicianAssignment(
         type='musician_assignment', source=request.source, assignment=assignment
+    )
+
+
+def musician_track_label(
+    musician: Musician, channels: list[int], instrument: str
+) -> str:
+    parts = [track_name(channels), musician.display_name or musician.name]
+    if instrument:
+        parts.append(instrument)
+    return ' · '.join(parts)
+
+
+def rename_musician_tracks(
+    control: 'RecordingControl', previous: Musician, updated: Musician
+) -> None:
+    names = {s: dict(n) for s, n in control.track_names.items()}
+    old_display = previous.display_name or previous.name
+    new_display = updated.display_name or updated.name
+    for source, assignments in control.channel_musicians.items():
+        existing = names.get(source, {})
+        for assignment in assignments:
+            if assignment.musician != previous.name or assignment.track_name is False:
+                continue
+            suffix = ''
+            if assignment.instrument:
+                suffix = f' · {assignment.instrument}'
+            elif isinstance(assignment.track_name, str):
+                name, separator, instrument = assignment.track_name.partition(' · ')
+                if name != previous.name:
+                    continue
+                suffix = separator + instrument
+            separator = ' · ' if assignment.instrument is not None else ' + '
+            old_end = separator + old_display + suffix
+            new_end = separator + new_display + suffix
+            for label, channel in list(existing.items()):
+                if channel not in assignment.channels or not label.endswith(old_end):
+                    continue
+                new_label = label.removesuffix(old_end) + new_end
+                if new_label != label and new_label in existing:
+                    raise RecsError(f'Duplicate track name: {new_label}')
+                existing[new_label] = existing.pop(label)
+    if names == control.track_names:
+        return
+    control.track_names = names
+    control.devices.set_track_names(names)
+    control.state.set_track_names(names)
+    control.write_entry(
+        EventRecord(
+            timestamp=timestamp_to_json(times.timestamp()),
+            type='track_names_set',
+            value=names,
+        )
     )
 
 
@@ -251,6 +334,17 @@ def remove_musician(
         raise RecsError(
             f'Musician {request.name} is not assigned to all requested channels'
         )
+    if any(
+        a.musician == request.name
+        and a.instrument is not None
+        and any(c in channels for c in a.channels)
+        for a in control.channel_musicians.get(request.source, [])
+    ):
+        control.track_names = updated_track_names(
+            control, request.source, [gui_protocol.ChannelTrack(channels=channels)]
+        )
+        control.devices.set_track_names(control.track_names)
+        control.state.set_track_names(control.track_names)
     remove_assignment(control.channel_musicians, request.source, request.name, channels)
     _record_musician_removal(control, request.name, request.source, channels)
     save_settings(control)
@@ -428,7 +522,7 @@ def set_cfg_value(
     return value
 
 
-def save_settings(control: 'RecordingControl') -> None:
+def save_settings(control: 'RecordingControl', *, required: bool = False) -> None:
     if control.cfg.save_settings:
         try:
             settings.save(
@@ -440,6 +534,8 @@ def save_settings(control: 'RecordingControl') -> None:
                 channel_musicians=control.channel_musicians,
             )
         except RecsError as e:
+            if required:
+                raise
             control.write_entry(
                 WarningRecord(
                     timestamp=timestamp_to_json(times.timestamp()),

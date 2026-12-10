@@ -7,7 +7,7 @@ from reccy.protocol import ipc
 from recs.base.audio_stream import AudioSubscription
 from recs.base.errors import ErrorRecord
 from recs.cfg.track_names import SourceTrackNames
-from recs.musicians import SourceMusician
+from recs.musicians import MusicianAssignments, SourceMusician
 
 from .instances import InstanceIdentity
 
@@ -227,6 +227,9 @@ class EditMusician(BaseModel):
     clear_other_names: bool = False
     clear_public_keys: bool = False
     clear_links: bool = False
+    display_name: str | None = None
+    who: str | None = None
+    instruments: list[str] | None = None
 
 
 class DeleteMusician(BaseModel):
@@ -240,6 +243,7 @@ class AssignMusician(BaseModel):
     source: str
     channels: list[int]
     track_name: str | bool = True
+    instrument: str | None = None
 
 
 class RemoveMusician(BaseModel):
@@ -388,6 +392,7 @@ class StatusSnapshot(BaseModel):
     session_directory: str
     instance: InstanceIdentity
     missing_audio_inputs: list[str] = Field(default_factory=list)
+    channel_musicians: MusicianAssignments = Field(default_factory=dict)
 
 
 class TrackNames(BaseModel):

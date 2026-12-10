@@ -12,6 +12,7 @@ class SourceMusician(BaseModel):
     musician: Identifier
     channels: list[int] = Field(min_length=1)
     track_name: str | bool = True
+    instrument: str | None = None
 
     @field_validator('channels')
     @classmethod
