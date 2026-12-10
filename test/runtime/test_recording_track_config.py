@@ -160,13 +160,13 @@ def test_musician_edit_and_delete_update_assignments() -> None:
 
 def test_people_profile_rename_updates_current_track_labels() -> None:
     control = FakeControl(Cfg(silent=True), source_process(['1', '2']))
-    control.musicians['tom'] = Musician(name='tom', display_name='Tom')
+    control.musicians['Tom'] = Musician(name='Tom')
     for channel in [1, 2]:
         recording_track_config.assign_musician(
             control,
             gui_protocol.AssignMusician(
                 type='assign_musician',
-                name='tom',
+                name='Tom',
                 source='Ext',
                 channels=[channel],
                 instrument='Synth',
@@ -175,11 +175,13 @@ def test_people_profile_rename_updates_current_track_labels() -> None:
     updated = recording_track_config.edit_musician(
         control,
         gui_protocol.EditMusician(
-            type='edit_musician', name='tom', display_name='Tom A.', who='Performer'
+            type='edit_musician', name='Tom', new_name='Tom A.', who='Performer'
         ),
     )
     assert updated.musician.instruments == ['Synth']
     assert updated.musician.who == 'Performer'
+    assert set(control.musicians) == {'Tom A.'}
+    assert [a.musician for a in control.channel_musicians['Ext']] == ['Tom A.'] * 2
     assert control.track_names == {
         'Ext': {'1 · Tom A. · Synth': 1, '2 · Tom A. · Synth': 2}
     }

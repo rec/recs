@@ -4,12 +4,20 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
-from ufor.base import Identifier
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    field_validator,
+)
+from reccy.configuration.validators import non_empty_string
+from reccy.entities import Musician
 
 
 class SourceMusician(BaseModel):
-    musician: Identifier
+    musician: Annotated[str, AfterValidator(non_empty_string)]
     channels: list[int] = Field(min_length=1)
     track_name: str | bool = True
     instrument: str | None = None
@@ -50,6 +58,42 @@ def remove_assignment(
         assignments[source] = remaining
     else:
         assignments.pop(source, None)
+
+
+def rename_assignments(
+    assignments: MusicianAssignments, names: dict[str, str]
+) -> MusicianAssignments:
+    return {
+        source: [
+            _rename_assignment(a, names[a.musician]) if a.musician in names else a
+            for a in tracks
+        ]
+        for source, tracks in assignments.items()
+    }
+
+
+def name_keyed_musicians(
+    musicians: dict[str, Musician], assignments: MusicianAssignments
+) -> tuple[dict[str, Musician], MusicianAssignments]:
+    names = {k: m.display_name for k, m in musicians.items() if m.display_name}
+    if not names:
+        return musicians, assignments
+    updated = {}
+    for key, musician in musicians.items():
+        name = names.get(key, key)
+        if name in updated:
+            raise ValueError(f'Musician already exists: {name}')
+        updated[name] = musician.model_copy(update={'name': name, 'display_name': ''})
+    return updated, rename_assignments(assignments, names)
+
+
+def _rename_assignment(assignment: SourceMusician, name: str) -> SourceMusician:
+    label = assignment.track_name
+    if isinstance(label, str):
+        prefix, separator, instrument = label.partition(' · ')
+        if prefix == assignment.musician:
+            label = name + separator + instrument
+    return assignment.model_copy(update={'musician': name, 'track_name': label})
 
 
 def _assignment_lists(value: object) -> object:

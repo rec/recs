@@ -10,7 +10,7 @@ from reccy.errors import ReccyError
 
 from recs.base.errors import RecsError
 from recs.cfg.cfg import Cfg
-from recs.musicians import MusicianAssignments
+from recs.musicians import MusicianAssignments, name_keyed_musicians
 
 from .track_names import SourceTrackNames, validate_track_names
 
@@ -101,14 +101,17 @@ def load(
                 continue
             cfg = cfg.set_attr(address, value)
         track_names = validate_track_names(settings.track_names)
+        musicians, channel_musicians = name_keyed_musicians(
+            settings.musicians, settings.channel_musicians
+        )
     except ValueError as e:
         raise RecsError(f'Invalid settings in {path}: {e}') from None
     return LoadedSettings(
         cfg=cfg,
         track_names={source: dict(names) for source, names in track_names.items()},
         tracks=settings.tracks,
-        musicians=settings.musicians,
-        channel_musicians=settings.channel_musicians,
+        musicians=musicians,
+        channel_musicians=channel_musicians,
         project_name=project_name,
     )
 

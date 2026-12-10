@@ -8,7 +8,12 @@ from recs.cfg import settings
 from recs.cfg.track import Track
 from recs.cfg.track_names import SourceTrackNames, validate_track_names
 from recs.daemon import gui_protocol
-from recs.musicians import SourceMusician, remove_assignment, replace_assignment
+from recs.musicians import (
+    SourceMusician,
+    remove_assignment,
+    rename_assignments,
+    replace_assignment,
+)
 
 from ..recording.session_record import EventRecord, WarningRecord, timestamp_to_json
 from .source_process import SourceProcess
@@ -124,7 +129,7 @@ def add_musician(
             value=musician.model_dump(),
         )
     )
-    save_settings(control, required=bool(musician.display_name))
+    save_settings(control, required=True)
     return gui_protocol.MusicianResult(type='musician', musician=musician)
 
 
@@ -152,12 +157,23 @@ def edit_musician(
             values[field] = []
         elif value is not None:
             values[field] = value
-    for field in ('display_name', 'who', 'instruments'):
+    for field in ('who', 'instruments'):
         if (value := getattr(request, field)) is not None:
             values[field] = value
+    if request.new_name is not None:
+        values['name'] = request.new_name
     updated = Musician.model_validate(values)
-    if updated.display_name != musician.display_name:
+    if updated.name != musician.name:
+        if any(
+            n != musician.name and n.casefold() == updated.name.casefold()
+            for n in control.musicians
+        ):
+            raise RecsError(f'Musician already exists: {updated.name}')
         rename_musician_tracks(control, musician, updated)
+        control.channel_musicians.update(
+            rename_assignments(control.channel_musicians, {musician.name: updated.name})
+        )
+        del control.musicians[musician.name]
     control.musicians[updated.name] = updated
     control.write_entry(
         EventRecord(
@@ -169,8 +185,7 @@ def edit_musician(
     save_settings(
         control,
         required=any(
-            getattr(request, f) is not None
-            for f in ('display_name', 'who', 'instruments')
+            getattr(request, f) is not None for f in ('new_name', 'who', 'instruments')
         ),
     )
     return gui_protocol.MusicianResult(type='musician', musician=updated)

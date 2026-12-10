@@ -75,27 +75,36 @@ def test_saved_settings_round_trip(
     assert not path.with_name('.settings.json.tmp').exists()
 
 
+@pytest.mark.parametrize('stored_name', ['Mike Ellis', 'new-a11ce'])
 def test_saved_settings_preserve_musician_assignments(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stored_name: str
 ) -> None:
     path = tmp_path / 'settings.json'
     monkeypatch.setattr(settings, 'settings_path', lambda: path)
-    musicians = {
-        'mike': Musician(name='mike', links=['insta:mike', 'mailto:mike@example.com'])
-    }
-    assignments = {'Ext': [SourceMusician(musician='mike', channels=[1, 2])]}
+    name = 'Mike Ellis'
+    musician = Musician(name=name, links=['insta:mike', 'mailto:mike@example.com'])
+    stored = musician.model_copy(
+        update={
+            'name': stored_name,
+            'display_name': name if name != stored_name else '',
+        }
+    )
 
     settings.save(
         Cfg(save_settings=True),
         {},
         {},
-        musicians=musicians,
-        channel_musicians=assignments,
+        musicians={stored_name: stored},
+        channel_musicians={
+            'Ext': [SourceMusician(musician=stored_name, channels=[1, 2])]
+        },
     )
     loaded = settings.load(Cfg(save_settings=True))
 
-    assert loaded.musicians == musicians
-    assert loaded.channel_musicians == assignments
+    assert loaded.musicians == {name: musician}
+    assert loaded.channel_musicians == {
+        'Ext': [SourceMusician(musician=name, channels=[1, 2])]
+    }
 
 
 def test_saved_settings_preserve_authored_units(
