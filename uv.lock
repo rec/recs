@@ -3,7 +3,7 @@ revision = 3
 requires-python = ">=3.13"
 
 [options]
-exclude-newer = "2026-12-05T17:24:09.762728Z"
+exclude-newer = "2026-12-05T21:41:35.874006Z"
 exclude-newer-span = "P1W"
 
 [[package]]
@@ -204,8 +204,8 @@ wheels = [
 
 [[package]]
 name = "dvice"
-version = "0.2.0"
-source = { git = "https://github.com/rec/dvice.git?branch=main#d9fabcb9f1bbb8577f4507d5ae322618c73322c0" }
+version = "0.2.1"
+source = { git = "https://github.com/rec/dvice.git?branch=main#99ab772cf00b6eb528dca4b63fce6dedcbc54aab" }
 dependencies = [
     { name = "pydantic" },
     { name = "sounddevice" },
