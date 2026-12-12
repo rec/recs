@@ -1,3 +1,5 @@
+"""Use CliCfg for the recording options accepted by the recs command."""
+
 from typing import Annotated, cast
 
 import tyro

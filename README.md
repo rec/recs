@@ -83,7 +83,7 @@ nodes with `--osc-nodes /path/to/nodes.toml`.
 Configuration values accept explicit units, for example
 `--quiet-before-start 250ms`, `--longest-file-time '2 h'`, and
 `--minimum-free-space 1GiB`. See
-[Configuration Units](doc/configuration-units.md).
+[Recording options](doc/recording.md#choose-what-to-capture).
 
 ## OSC capture
 
@@ -103,7 +103,7 @@ resubscribe_period = "10s"
 ```
 
 Received packets retain their raw bytes, decoded values or errors, direction,
-endpoint, monotonic tick, and ordinal in the [session's event files](doc/session-directory.md#native-event-payloads).
+endpoint, monotonic tick, and ordinal in the session's `osc/` folder.
 
 ## Recording Projects
 
@@ -202,11 +202,11 @@ recs control --instance -1 pause
 
 Use `recs control card-replace` before removing a recording disk. Windows
 requires a drive letter distinct from the home drive and a readable volume ID.
-See [card replacement](doc/recs_protocol.md#card-replacement) for the swap procedure.
+See [card replacement](doc/control.md#card-replacement) for the swap procedure.
 
 For backup coordination, `recs watch --listening` streams the combined state
 of live instances as JSON lines. Keep stdin open until you want it to exit.
-See the [protocol](doc/recs_protocol.md) for event names and fields.
+See [watching from another program](doc/control.md#watch-from-another-program).
 
 ## Sessions And Editing
 
@@ -375,7 +375,7 @@ The preview is read-only. Rendering creates equal-length 32-bit float WAVs with
 a shared source-frame origin and a JSON sidecar preserving track identities,
 channel order, gap reasons, and applicable markers. Only one sealed, unlinked
 segment and one capture clock are supported; no cross-device alignment is inferred.
-See [Aligned track handoff](doc/track-handoff.md) for the sidecar contract.
+See [Aligned track handoff](doc/track-handoff.md) for import instructions.
 
 Preview recovery of a stopped, interrupted capture, then create a separate copy:
 
@@ -452,12 +452,10 @@ on a disk with enough room. The default is the system temporary directory.
 
 Edit scratch files store four bytes per recorded frame per channel. Gaps
 take no scratch space and play back as silence. The final output keeps its
-full duration. See [Edit resource planning](doc/edit-resources.md) for
-calibration, shared storage and compressed output estimates.
+full duration. See [Make an edit](doc/arrangement-format.md) for a clip example.
 
 Older sessions require explicit conversion with `recs session migrate` before
-editing or export. See [Recording and Sequence Scores](doc/recording-format.md)
-for conversion, verification, and historical timing limitations.
+editing or export. See [Find and check a session](doc/session-directory.md).
 
 Recovery inspection is explicit. Run `recs session recover-scan ROOT` to
 recursively inspect session journals under a selected root and write
@@ -469,15 +467,7 @@ Sample instrument definitions belong to [uFor](https://github.com/rec/ufor).
 SFZ import/export and sample inspection belong to
 [safaz](https://github.com/rec/safaz).
 
-## Reference Documentation
+## Documentation
 
-- [Glossary](doc/glossary.md)
-- [Runtime Architecture](doc/runtime-architecture.md)
-- [Session Directory](doc/session-directory.md)
-- [Recording and Sequence Scores](doc/recording-format.md)
-- [Audio Arrangement Scores](doc/arrangement-format.md)
-- [recs Protocol](doc/recs_protocol.md)
-- [Configuration Units](doc/configuration-units.md)
-- [Sample Instrument Scores](https://github.com/rec/ufor/blob/main/doc/instrument-format.md)
+- [User guides](doc/index.md)
 - [Contributor guide](CONTRIBUTING.md)
-- [Command-line profiling](doc/profiling.md)

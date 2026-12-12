@@ -9,7 +9,9 @@ if TYPE_CHECKING:
 
 
 def test_sample_config(sample_config_regression: 'SampleConfigRegression') -> None:
-    sample_config_regression(Settings)
+    sample_config_regression(
+        Settings, path=Path(__file__).with_name('sample-config.toml')
+    )
 
 
 def test_sample_time_settings(
@@ -17,5 +19,5 @@ def test_sample_time_settings(
 ) -> None:
     sample_config_regression(
         TimeSettings[float],
-        path=Path(__file__).parents[2] / 'doc' / 'sample-time-settings.toml',
+        path=Path(__file__).with_name('sample-time-settings.toml'),
     )

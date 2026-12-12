@@ -1,3 +1,5 @@
+"""Look up audio formats by prefix and map file subtypes to capture sample types."""
+
 from ufor.encoding import Format, Subtype
 
 from .prefix_dict import PrefixDict

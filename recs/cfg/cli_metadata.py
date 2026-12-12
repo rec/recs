@@ -1,3 +1,5 @@
+"""Command-line argument specifications for audio formats, key recording and units."""
+
 from reccy.configuration import tyro, units
 from tyro.constructors import PrimitiveConstructorSpec
 

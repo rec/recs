@@ -1,3 +1,5 @@
+"""RECS_SERVICE identifies the background recorder for reccy service commands."""
+
 from pathlib import Path
 
 from reccy.services import spec

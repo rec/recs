@@ -1,51 +1,33 @@
-# Aligned track handoff
+# Send aligned WAVs to an editor
 
-`recs session handoff RECORDING --clock CLOCK --start-frame START --end-frame END`
-prints a JSON plan without rendering. Add `--destination NEW_DIRECTORY` to render
-the bundle. `--tracks ID ...` selects exact recording stream IDs; omitting it
-selects all audio streams on that clock. IDs are sorted for deterministic filenames.
+Use a stopped, single-segment recording. Choose tracks from one capture clock.
+List markers to find the clock ID and frame positions.
 
-The first profile is 32-bit float WAV plus `handoff.json`. Each file has the same
-sample rate and `END - START` frames, preserving the recorded channel order.
-Import every file at the same editor position. File frame zero corresponds to
-source-clock frame `START`. There is no level normalization or integer quantization.
+```sh
+recs session markers SESSION
+```
 
-Only sealed, unlinked recording segments are supported in this version. The
-interval must be nonempty, nonnegative, and within every selected track's extent.
-All tracks must share one integer-rate capture clock. Unmapped fragments, mixed
-clocks, and incompatible media metadata are rejected before generating output.
-There is no resampling, inferred synchronization, or drift correction.
+Replace `CLOCK` with the reported ID. Preview the first ten seconds of a
+48 kHz recording. The end frame is excluded.
 
-Known gaps render as silence. The sidecar preserves their reasons, so intentional
-silence suppression is distinguishable from missing capture. It does not assert
-that silent samples were captured during a gap.
+```sh
+recs session handoff SESSION --clock CLOCK --start-frame 0 --end-frame 480000
+```
 
-## Sidecar version 1
+Check that the interval fits every selected track. To limit the selection,
+add `--tracks` followed by the stream IDs from the preview.
 
-`handoff.json` contains:
+## Render and import
 
-- `version`: `1`.
-- `recording`: original absolute recording-document path, for provenance only.
-- `clock`, `sample_rate`: the original clock identity and integer rate in Hz.
-- `start_frame`, `end_frame`: original half-open source interval. Subtract
-  `start_frame` from any position below to obtain the corresponding WAV position.
-- `encoding`: `WAV/FLOAT`.
-- `tracks`: ordered entries containing `stream_id`, `source_id`, optional
-  `source_name` and `track_name`, channel labels in file order, relative WAV `path`,
-  and `gaps`. Each gap retains its source-frame `start`, `end`, and original
-  `reason`, clipped to the exported interval.
-- `markers`: numbered original markers with labels, timestamps, and source-frame
-  evidence on the selected clock. Only markers in `[START, END)` are included;
-  unpositioned markers are not assigned invented positions. Frame positions remain
-  in original source coordinates, not relative WAV coordinates.
+Repeat the preview command with a new destination.
 
-Files are named `audio/0001.wav`, `audio/0002.wav`, and so on. Names and identities
-remain in the sidecar, avoiding filename interpretation or sanitization collisions.
-The bundle also includes the ordinary `edit.toml`, `recording.toml`, and capture
-journal produced by the shared editor. The journal contains the same handoff data
-as edit provenance; the WAVs and sidecar can be used independently of recs.
+```sh
+recs session handoff SESSION --clock CLOCK --start-frame 0 --end-frame 480000 --destination stems
+```
 
-Originals are never modified. The destination must be new and outside the source
-session. Rendering and sidecar writing finish in a sibling staging directory
-before publication. Failures retain any partial work at the reported staging path
-without presenting the requested destination as a completed bundle.
+Import all the 32-bit float WAVs at the same position in your editor. Each
+starts at the requested frame and retains its channel order and level.
+
+Keep `handoff.json` with the WAVs. It records marker positions and explains
+which silent intervals were suppressed during capture and which indicate
+missing audio.
