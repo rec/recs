@@ -1,6 +1,7 @@
 import signal
 from collections.abc import Collection
 from pathlib import Path
+from time import process_time
 from types import SimpleNamespace
 
 import numpy as np
@@ -339,6 +340,40 @@ def test_channel_writer_keeps_short_active_file_in_state(
     assert state.file_count == 0
 
 
+def test_selected_pair_retains_only_its_samples(tmp_path: Path) -> None:
+    source = InputDevice(
+        {'name': 'Wide', 'max_input_channels': 16, 'default_samplerate': 48_000}
+    )
+    cfg = Cfg(
+        output_directory=str(tmp_path),
+        formats=[Format.wav],
+        subtype='float',
+        flush_time=2,
+    )
+    writer = ChannelWriter(
+        cfg, TimeSettings[int](record_everything=True), Track(source, '7-8')
+    )
+    signal = np.arange(48_000, dtype=np.float32) / 48_000
+    samples = np.zeros((2400, 16), dtype=np.float32)
+    started = process_time()
+    for i in range(400):
+        start = i % 20 * 2400
+        samples[:, 6] = signal[start : start + 2400]
+        samples[:, 7] = -samples[:, 6]
+        writer.receive_update(writer.to_block(samples.copy()), (i + 1) / 20)
+    elapsed = process_time() - started
+    retained = writer.retained_audio_bytes()['recovery']
+    writer.stop()
+    print(f'Selected pair CPU {elapsed:.4f}s, retained {retained}')
+    with soundfile.SoundFile(writer.files_written[0]) as audio:
+        assert audio.samplerate == 48_000
+        assert audio.frames == 20 * 48_000
+        np.testing.assert_array_equal(
+            audio.read(48_000), np.column_stack((signal, -signal))
+        )
+    assert 0 < retained < 2_000_000
+
+
 def test_channel_writer_uses_precomputed_recording_decision(
     monkeypatch: pytest.MonkeyPatch, mock_devices: None
 ) -> None:
@@ -352,9 +387,9 @@ def test_channel_writer_uses_precomputed_recording_decision(
         lambda block: pytest.fail('should_record should not be recomputed'),
     )
 
-    writer.receive_update(block, conftest.TIMESTAMP, should_record=False)
+    state = writer.receive_update(block, conftest.TIMESTAMP, should_record=False)
 
-    assert not writer._state().is_active
+    assert not state.is_active
 
 
 @tdir
@@ -375,9 +410,9 @@ def test_channel_writer_records_max_write_seconds(
     )
     writer = ChannelWriter(cfg, times=times, track=track)
 
-    writer._receive_block(Block(block=II[0]), conftest.TIMESTAMP, True)
+    state = writer.receive_update(Block(block=II[0]), conftest.TIMESTAMP, True)
 
-    assert writer._state().max_write_seconds == 0.25
+    assert state.max_write_seconds == 0.25
 
 
 def test_channel_writer_flushes_after_interval_even_during_quiet(
@@ -596,20 +631,20 @@ def test_channel_writer_retains_pending_quiet_without_delaying_close(
     block = Block(block=II[0])
     writer = ChannelWriter(cfg, times=times, track=track)
 
-    writer.receive_update(block, conftest.TIMESTAMP, should_record=True)
-    assert writer._state().is_active
+    state = writer.receive_update(block, conftest.TIMESTAMP, should_record=True)
+    assert state.is_active
 
     writer.receive_update(block, conftest.TIMESTAMP, should_record=False)
-    writer.receive_update(block, conftest.TIMESTAMP, should_record=False)
+    state = writer.receive_update(block, conftest.TIMESTAMP, should_record=False)
     assert writer._blocks.duration == 8
     assert writer.quiet_frames == 8
-    assert writer._state().is_active
+    assert state.is_active
 
-    writer.receive_update(block, conftest.TIMESTAMP, should_record=False)
+    state = writer.receive_update(block, conftest.TIMESTAMP, should_record=False)
 
     assert writer._blocks.duration == 0
     assert writer.quiet_frames == 12
-    assert not writer._state().is_active
+    assert not state.is_active
 
 
 @tdir

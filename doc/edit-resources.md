@@ -9,8 +9,11 @@ A clip preview prints the score and estimates. A composition preview reports
 each stage, including nested arrangements. Previewing a session uses score
 metadata. Raw audio inputs still need header inspection and hashing.
 
-Scratch estimates use four bytes per frame per channel, including silent gaps.
-Composition totals count stages together and can overestimate shared storage.
+An edit needs four bytes of scratch space per channel per recorded frame.
+Gaps between fragments take no scratch space. A recorded passage containing
+silence still counts. The exported audio keeps its full duration, including gaps.
+Calibration and composition previews can count the full timeline when coverage
+is unknown. Composition totals can also count shared storage more than once.
 The RAM figure covers renderer audio buffers. Compressed output sizes and
 stages at or after calibration may be unknown.
 

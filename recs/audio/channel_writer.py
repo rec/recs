@@ -7,7 +7,7 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 from threading import Lock
-from typing import Any, override
+from typing import override
 
 from numpy.typing import NDArray
 from soundfile import SoundFile, SoundFileError
@@ -85,7 +85,7 @@ class ChannelWriter(Runnable):
 
     @property
     def active_files(self) -> list[Path]:
-        return [Path(f.name) for f in self._sfs]
+        return self.created_files[-len(self._sfs) :] if self._sfs else []
 
     def __init__(
         self,
@@ -132,7 +132,7 @@ class ChannelWriter(Runnable):
         self.file_spans: dict[Path, list[AudioSpan]] = {}
         self.observed_ranges: list[TickRange] = []
         self.finished_files: set[Path] = set()
-        self._retained_files: set[Path] = set()
+        self._retain_short = False
         self.discarded_files: set[Path] = set()
         self.discarded_spans: list[AudioSpan] = []
         self.frame_size = 0
@@ -175,7 +175,11 @@ class ChannelWriter(Runnable):
         self.output_path_pattern = _output_path_pattern(self.cfg, session_directory)
 
     def to_block(self, array: NDArray) -> Block:
-        return Block(block=array[:, self.track.slice])
+        samples = array[:, self.track.slice]
+        # A retained view of a single pair can pin an entire multichannel input.
+        if self.write_audio and samples.shape[1] < array.shape[1]:
+            samples = samples.copy()
+        return Block(block=samples)
 
     def receive_update(
         self,
@@ -260,7 +264,7 @@ class ChannelWriter(Runnable):
             try:
                 retain = (
                     self.times.record_everything
-                    or Path(sf.name) in self._retained_files
+                    or self._retain_short
                     or (sf.frames and sf.frames >= self.times.shortest_file_time)
                 )
                 sf.close()
@@ -319,6 +323,7 @@ class ChannelWriter(Runnable):
         self.file_end_frames.update(dict.fromkeys(paths, start_frame))
         self.file_end_timestamps.update(dict.fromkeys(paths, timestamp))
         self.file_spans.update({p: [] for p in paths})
+        self._retain_short = False
         self.files_written.extend(paths)
         self.created_files.extend(paths)
         self._last_flush_time = None
@@ -341,11 +346,8 @@ class ChannelWriter(Runnable):
         should_record: bool,
         timeline_frame: int = 0,
     ) -> ChannelState:
-        saved_state = self._state(
-            max_amp=max(block.max) / block.scale,
-            min_amp=min(block.min) / block.scale,
-        )
-
+        previous_count = len(self.files_written)
+        previous_written = self.frames_written
         previous_frame = self.timeline_frame
         self.timestamp = timestamp
         self.timeline_frame = timeline_frame or self.timeline_frame + len(block)
@@ -409,21 +411,21 @@ class ChannelWriter(Runnable):
             if self.stopped or self.quiet_frames > quiet_limit:
                 self._write_and_close()
 
-        saved_state.file_size = self.reported_size
-        current = self._state(write_requested=should_record)
-        self.reported_size = current.file_size
-        return current - saved_state
-
-    def _state(self, **kwargs: Any) -> ChannelState:
+        size = self.files_written.cached_total_size
+        delta = size - self.reported_size
+        self.reported_size = size
         return ChannelState(
-            file_count=len(self.files_written),
-            file_size=self.files_written.cached_total_size,
+            file_count=len(self.files_written) - previous_count,
+            file_size=delta,
+            max_amp=max(block.max) / block.scale,
+            min_amp=min(block.min) / block.scale,
             is_active=bool(self._sfs),
             max_write_seconds=self.max_write_seconds,
-            recorded_time=self.frames_written / self.track.source.samplerate,
+            recorded_time=(self.frames_written - previous_written)
+            / self.track.source.samplerate,
             timestamp=self.timestamp,
-            volume=list(self._volume.mean()),
-            **kwargs,
+            volume=self._volume.mean().tolist(),
+            write_requested=should_record,
         )
 
     def _write_and_close(self, stopping: bool = False) -> None:
@@ -470,7 +472,7 @@ class ChannelWriter(Runnable):
                 if count <= 0:
                     raise ValueError('Audio file header leaves no room for samples')
                 if retain_short:
-                    self._retained_files.update(Path(sf.name) for sf in self._sfs)
+                    self._retain_short = True
                 if count == len(remaining):
                     self._write_piece(remaining)
                     break
@@ -486,13 +488,14 @@ class ChannelWriter(Runnable):
         return requested
 
     def _write_piece(self, b: TimedBlock) -> None:
-        for sf in self._sfs:
+        paths = self.active_files
+        for sf, path in zip(self._sfs, paths, strict=True):
             start = time.monotonic()
             sf.write(b.block)
             self.max_write_seconds = max(
                 self.max_write_seconds, time.monotonic() - start
             )
-            spans = self.file_spans[Path(sf.name)]
+            spans = self.file_spans[path]
             if spans and spans[-1].start + spans[-1].count == b.start_frame:
                 spans[-1] = spans[-1].model_copy(
                     update={'count': spans[-1].count + len(b)}
@@ -507,12 +510,9 @@ class ChannelWriter(Runnable):
                 )
         end_frame = b.start_frame + len(b)
         end_timestamp = b.timestamp + len(b) / self.track.source.samplerate
-        self.file_end_frames.update(
-            dict.fromkeys((Path(sf.name) for sf in self._sfs), end_frame)
-        )
-        self.file_end_timestamps.update(
-            dict.fromkeys((Path(sf.name) for sf in self._sfs), end_timestamp)
-        )
+        for path in paths:
+            self.file_end_frames[path] = end_frame
+            self.file_end_timestamps[path] = end_timestamp
 
         self.frames_in_file += len(b)
         self.frames_written += len(b)

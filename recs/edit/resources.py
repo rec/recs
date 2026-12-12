@@ -13,10 +13,11 @@ from ufor.streams import AudioType
 from ..base.errors import RecsError
 from ..recording.read import read_recording_chain
 from . import commands, generation
-from .graph import validate_graph
-from .materialized import BLOCK_FRAMES, estimate_audio_buffers
+from .graph import FrameRange, validate_graph
+from .materialized import BLOCK_FRAMES, estimate_audio_buffers, merge_ranges
 from .nested import load_composition
 from .output import validate_outputs
+from .render import output_ranges
 from .workspace import SCRATCH_DIRECTORY, check_space
 
 
@@ -24,6 +25,11 @@ class AudioMetadata(BaseModel, frozen=True):
     channels: int
     timeline_end: int
     start_frame: int = 0
+    observed_ranges: list[FrameRange]
+
+    @property
+    def storage_bytes(self) -> int:
+        return sum(r.end - r.start for r in self.observed_ranges) * self.channels * 4
 
 
 class ResourcePlan(BaseModel, frozen=True):
@@ -61,8 +67,8 @@ class ResourcePlan(BaseModel, frozen=True):
             f'Known destination audio subtotal: {self.known_destination_bytes} bytes',
             *[f'Output {k}: {v} frames' for k, v in self.output_frames.items()],
             *[f'Unknown: {u}' for u in self.unknown],
-            'Estimates use full logical storage without sparse-file savings; all '
-            'intermediates are counted as live together. RAM covers audio buffers, '
+            'Scratch excludes known gaps in edits. Estimates count all '
+            'intermediates together. RAM covers audio buffers, '
             'not Python or decoder overhead. Compressed sizes are unknown. '
             'WAV estimates include 4096 bytes per file, not session metadata. '
             'Free-space checks do not reserve capacity. '
@@ -162,13 +168,30 @@ def plan_edit(
                 )
             width = len(output.stream.channels)
             end = max(s.end for _, s in selected)
+            ranges = merge_ranges(
+                [
+                    FrameRange(start=f.start, end=f.start + f.count)
+                    for _, s in selected
+                    for f in s.fragments
+                ]
+            )
+            # Composition previews can supply placeholders with unknown coverage.
+            if (
+                not ranges
+                and end
+                and any(g.reason == 'unknown' for _, s in selected for g in s.gaps)
+            ):
+                ranges = [FrameRange(start=0, end=end)]
+            metadata = AudioMetadata(
+                channels=width, timeline_end=end, observed_ranges=ranges
+            )
             sources[f'{part.score}:{stream.name}:{output.binding.channels}'] = (
-                end * width * 4
+                metadata.storage_bytes
             )
             memory = max(
                 memory, BLOCK_FRAMES * (len(stream.stream.channels) + width) * 4
             )
-            return AudioMetadata(channels=width, timeline_end=end)
+            return metadata
         if not isinstance(score, ArrangementScore):
             raise RecsError(f'Audio planning of {score.kind} is unsupported')
         if path not in outputs:
@@ -191,6 +214,9 @@ def plan_edit(
         graph = validate_graph(score, inputs)
         if path == 'root' and final:
             validate_outputs(score, graph, destination)
+        ranges = output_ranges(
+            score, graph, {k: v.observed_ranges for k, v in inputs.items()}
+        )
         result = {}
         source_width = max((s.channels for s in inputs.values()), default=0)
         memory = max(
@@ -205,11 +231,10 @@ def plan_edit(
                 channels=len(output.stream.channels),
                 start_frame=extent.start,
                 timeline_end=extent.end,
+                observed_ranges=ranges[output.name],
             )
             if isinstance(output.binding, MixBinding):
-                intermediate += (
-                    (extent.end - extent.start) * len(output.stream.channels) * 4
-                )
+                intermediate += result[output.name].storage_bytes
         return result
 
     result = arrangement('root', edit)

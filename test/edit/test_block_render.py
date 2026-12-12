@@ -1,6 +1,7 @@
 import gc
 import tracemalloc
 from pathlib import Path
+from time import process_time
 
 import numpy as np
 import pytest
@@ -109,6 +110,58 @@ def test_block_boundaries_preserve_overlap_automation_crop_and_normalization(
         )
         assert rate == reference_rate == 48_000
         np.testing.assert_array_equal(actual, reference)
+
+
+def test_sparse_mix_skips_unrecorded_frames(tmp_path: Path) -> None:
+    path = tmp_path / 'signal.wav'
+    samples = np.full((48_000, 2), 0.25, dtype=np.float32)
+    soundfile.write(path, samples, 48_000, subtype='FLOAT')
+    end = 60 * 48_000
+    source = ResolvedSource(
+        name='voice-source',
+        record=None,
+        file=path,
+        session_id=None,
+        selector='voice',
+        channels=2,
+        sample_rate=48_000,
+        timeline_end=end,
+        fragments=[
+            AudioFragment(path=path, start=i, end=i + 48_000, channels=2)
+            for i in [0, end - 48_000]
+        ],
+    )
+    raw = parse_edit(COMPLETE_EDIT).model_dump()
+    raw['body']['clips'][0]['source_end'] = end
+    raw['body']['control_clips'] = []
+    raw['outputs'][0]['binding'].update(
+        start=0, end=end, gain=2, normalize=NormalizeMode.none
+    )
+    edit = ArrangementScore.model_validate(raw)
+    selection = OutputSelection(part='voice-source', output='audio')
+    sources = {selection: source}
+    graph = validate_graph(edit, sources)
+    tracemalloc.start()
+    try:
+        started = process_time()
+        renderer = Renderer(edit, sources, graph)
+        output = renderer.outputs['mix']
+        elapsed = process_time() - started
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    scratch = sum(
+        a.storage.file.seek(0, 2) for a in (output, renderer.sources[selection])
+    )
+    print(f'Sparse edit CPU {elapsed:.4f}s, traced peak {peak}, scratch {scratch}')
+    assert output.end_frame == end
+    np.testing.assert_array_equal(output.read(0, 48_000), samples)
+    np.testing.assert_array_equal(output.read(48_000, 48_000), 0)
+    np.testing.assert_array_equal(output.read(end - 48_000, 48_000), samples)
+    boundary = output.read(end - 48_001, 2)
+    np.testing.assert_array_equal(boundary[0], 0)
+    np.testing.assert_array_equal(boundary[1], samples[0])
+    assert scratch == samples.nbytes * 4
 
 
 def test_hour_long_sparse_timeline_keeps_audio_buffers_bounded(tmp_path: Path) -> None:

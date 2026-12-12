@@ -308,6 +308,8 @@ def _stable_record(record: session_record.SessionRecord) -> dict[str, object]:
         source = Path(str(event['source']))
         if source.is_absolute():
             event['source'] = source.relative_to(REPO_ROOT).as_posix()
+    # Independent file readers can interleave. Preserve each source's event order.
+    result['events'].sort(key=lambda e: e['source'])
     return result
 
 

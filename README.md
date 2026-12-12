@@ -446,24 +446,14 @@ headers are not configurable here. Without `--asset-policy`, edits retain the
 existing session-relative file behavior. The policy applies to ordinary edit
 commands; composition, calibration, and recording playback have separate paths.
 
-Offline edits decode, mix, normalize, hash, and encode audio in blocks of at most
-65,536 frames. Prepared sources and intermediate results use temporary float32
-backing files, preserving the prepared snapshot without lossy intermediate
-encoding. RAM use scales with graph width and block size, not recording duration.
-Temporary storage can require four bytes per sample per channel for each live
-source or output; sparse timeline gaps may use less physical disk space. Files
-are released with their prepared audio objects, including shared channel views.
-`--dry-run` plans from metadata without rendering sources or intermediates.
-Ordinary edit previews remain TOML, with resource estimates in comments;
-composition previews describe stages and their estimates. Calibration previews
-report audio-dependent results as unknown rather than running analysis.
-Use `--scratch-directory /existing/directory` on an edit invocation to place all
-its temporary audio there. The default remains the system temporary directory;
-capture settings are unchanged. Space checks count full logical storage without
-assuming sparse-file savings and combine scratch and known output requirements
-when they share a filesystem. Estimates exclude interpreter and codec overhead,
-do not predict compressed sizes, and cannot reserve disk capacity.
-See [Edit resource planning](doc/edit-resources.md) for the assumptions and limits.
+Use `--dry-run` to estimate scratch space, working memory and output size.
+Pass `--scratch-directory /existing/directory` to place temporary audio
+on a disk with enough room. The default is the system temporary directory.
+
+Edit scratch files store four bytes per recorded frame per channel. Gaps
+take no scratch space and play back as silence. The final output keeps its
+full duration. See [Edit resource planning](doc/edit-resources.md) for
+calibration, shared storage and compressed output estimates.
 
 Older sessions require explicit conversion with `recs session migrate` before
 editing or export. See [Recording and Sequence Scores](doc/recording-format.md)

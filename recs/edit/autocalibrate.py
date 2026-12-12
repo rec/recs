@@ -173,8 +173,7 @@ def materialized_autocalibrate_outputs(
                 ObservedFrameRange(start=r.start, end=r.end)
                 for r in prepared.intervals[selector]
             ],
-            storage_start=source.storage_start,
-            frames=source.end_frame - source.start_frame,
+            end_frame=source.end_frame,
             channel_start=source.channel_start,
             channels=source.channels,
         )
