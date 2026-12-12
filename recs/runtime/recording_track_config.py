@@ -378,18 +378,9 @@ def updated_tracks(
     new_tracks: list[Track] = []
     for definition in requested:
         values = definition.channels
-        if len(values) not in (1, 2):
+        if not values:
             raise RecsError('Tracks must be mono or stereo')
-        if values != sorted(values) or len(set(values)) != len(values):
-            raise RecsError('Track channels must be in ascending order')
-        if len(values) == 2 and values[1] != values[0] + 1:
-            raise RecsError('Stereo channels must be adjacent')
-        if values[0] <= 0 or values[-1] > source.source.channels:
-            raise RecsError(f'Invalid channel for device {source.name}')
-        try:
-            track = Track(source.source, tuple(values))
-        except RecsError as e:
-            raise RecsError(str(e)) from None
+        track = Track(source.source, tuple(values))
         channels.extend(values)
         new_tracks.append(track)
 

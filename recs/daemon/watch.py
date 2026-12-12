@@ -64,7 +64,6 @@ class StatusWatcher:
                 raise ConnectionError('Too many events before status snapshot')
             self.status = status
             self.snapshot_time = time.monotonic()
-            pending, self.pending = self.pending or [], None
         if self.json_output:
             print(json.dumps(status, separators=(',', ':')), flush=True)
         else:
@@ -72,8 +71,16 @@ class StatusWatcher:
                 self.renderable(), console=self.output, refresh_per_second=4
             )
             self.live.start(refresh=True)
-        for event in pending:
-            self.receive(event)
+        while True:
+            with self.lock:
+                if self.pending_overflow:
+                    raise ConnectionError('Too many events before status snapshot')
+                if not self.pending:
+                    self.pending = None
+                    break
+                pending, self.pending = self.pending, []
+            for event in pending:
+                self._apply(event)
 
     def receive(self, event: rpc.Event) -> None:
         with self.lock:
@@ -83,6 +90,9 @@ class StatusWatcher:
                 else:
                     self.pending_overflow = True
                 return
+        self._apply(event)
+
+    def _apply(self, event: rpc.Event) -> None:
         if self.json_output:
             print(event.model_dump_json(), flush=True)
         if event.name == 'rows':
@@ -94,16 +104,25 @@ class StatusWatcher:
         if event.name in {'shutdown', 'stopped'}:
             self.done.set()
 
+    def refresh_summary(self, snapshot: dict[str, object]) -> None:
+        with self.lock:
+            for field in ('recording', 'session_directory', 'disk'):
+                self.status[field] = snapshot.get(field)
+            self.snapshot_time = time.monotonic()
+        if self.live is not None:
+            self.live.update(self.renderable(), refresh=True)
+
     def renderable(self) -> Group:
         with self.lock:
             status = self.status.copy()
+            snapshot_time = self.snapshot_time
         rows = status.get('rows', [])
         table = Table(*presentation.COLUMNS)
         if isinstance(rows, list):
             view = presentation.view_model(cast(list[dict[str, object]], rows))
             for row in view.rows:
                 table.add_row(*(cell.text for cell in row.cells))
-        return Group(_summary(status, self.snapshot_time), table, _errors(status))
+        return Group(_summary(status, snapshot_time), table, _errors(status))
 
     def close(self) -> None:
         if self.live is not None:
@@ -126,15 +145,23 @@ def watch(
     )
     try:
         events.start()
-        result = control_client(
-            control_endpoint or paths.external_control_endpoint(),
-            role='recs-watch',
-        ).call('status_snapshot')
-        if not isinstance(result, dict):
-            raise ConnectionError('Recs returned an invalid status snapshot')
-        watcher.set_snapshot(result)
+        control = control_client(
+            control_endpoint or paths.external_control_endpoint(), role='recs-watch'
+        )
+
+        def snapshot() -> dict[str, object]:
+            result = control.call('status_snapshot')
+            if not isinstance(result, dict):
+                raise ConnectionError('Recs returned an invalid status snapshot')
+            return result
+
+        watcher.set_snapshot(snapshot())
         while not watcher.done.is_set() and not events.wait_closed(0.1):
-            pass
+            if (
+                not command.json_output
+                and time.monotonic() - watcher.snapshot_time >= 5
+            ):
+                watcher.refresh_summary(snapshot())
         if not watcher.done.is_set():
             raise ConnectionError(f'Recs event stream closed: {events.terminal_reason}')
     except (
@@ -207,7 +234,10 @@ def _summary(status: dict[str, object], snapshot_time: float) -> Panel:
         ):
             remaining = max(0.0, remaining - (time.monotonic() - snapshot_time))
             values.append(f'disk remaining: {remaining:.0f}s')
-    return Panel('\n'.join(values), title='Recs')
+    return Panel(
+        '\n'.join(values),
+        title=f'Recs (snapshot {time.monotonic() - snapshot_time:.0f}s ago)',
+    )
 
 
 def _errors(status: dict[str, object]) -> Panel:

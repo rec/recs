@@ -1,13 +1,32 @@
 import multiprocessing
 import os
+import sys
 from multiprocessing.connection import Connection
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from reccy.errors import ReccyError
 from reccy.services import models
 
 from recs.daemon import instances
+
+
+def test_windows_pid_probe_only_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    closed: list[int] = []
+    api = SimpleNamespace(
+        SYNCHRONIZE=1,
+        WAIT_TIMEOUT=258,
+        OpenProcess=lambda access, inherit, pid: pid,
+        WaitForSingleObject=lambda handle, timeout: 258 if handle == 42 else 0,
+        CloseHandle=closed.append,
+    )
+    monkeypatch.setitem(sys.modules, '_winapi', api)
+    monkeypatch.setattr(sys, 'platform', 'win32')
+    monkeypatch.setattr(os, 'kill', lambda *_: pytest.fail('sent signal'))
+    assert instances.process_exists(42)
+    assert not instances.process_exists(43)
+    assert closed == [42, 43]
 
 
 def test_local_endpoints_and_descriptor_include_process_identity(
@@ -268,11 +287,11 @@ def test_settings_claim_blocks_legacy_claims_until_coordinated_cleanup(
         ).model_dump_json()
     )
 
-    monkeypatch.setattr(instances, '_process_exists', lambda pid: True)
+    monkeypatch.setattr(instances, 'process_exists', lambda pid: True)
     with pytest.raises(ValueError, match='Recs PID 100 is already saving'):
         instances.claim_settings(settings_path, identity, tmp_path)
 
-    monkeypatch.setattr(instances, '_process_exists', lambda pid: False)
+    monkeypatch.setattr(instances, 'process_exists', lambda pid: False)
     with pytest.raises(ValueError, match='Legacy settings claim must be cleared'):
         instances.claim_settings(settings_path, identity, tmp_path)
 

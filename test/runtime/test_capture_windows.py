@@ -17,7 +17,7 @@ from recs.runtime import capture_windows
 from recs.runtime.capture_windows import CaptureWindows
 from recs.runtime.input_buffer import BufferedUpdate
 from recs.runtime.source_recorder import SourceRecorder
-from recs.runtime.source_transport import SourceUpdateTransport
+from recs.runtime.source_transport import SourceUpdateSender
 
 
 class QuietControl:
@@ -42,7 +42,7 @@ def make_consumer(directory: Path, cfg: Cfg) -> SourceRecorder:
         directory,
         Event(),
         [Track(source, '1')],
-        SourceUpdateTransport(QuietControl()),
+        SourceUpdateSender(QuietControl()),
     )
 
 
@@ -114,7 +114,7 @@ def record_partitioned(
         directory,
         stop,
         [Track(source, '1'), Track(source, '2')],
-        SourceUpdateTransport(QuietControl()),
+        SourceUpdateSender(QuietControl()),
     )
     if shutdown == 'interrupt':
 

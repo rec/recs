@@ -141,18 +141,6 @@ def inspect_configuration(loaded: settings.LoadedSettings) -> ReadinessReport:
                             f'{source.name}: incompatible format/subtype: '
                             f'{encoding}/{effective.audio.subtype}'
                         )
-                saved = loaded.tracks.get(source.key, [])
-                for layout in saved:
-                    channels = layout.channels
-                    if (
-                        len(channels) not in (1, 2)
-                        or channels[0] < 1
-                        or channels[-1] > source.channels
-                        or (len(channels) == 2 and channels[1] != channels[0] + 1)
-                    ):
-                        raise RecsError(
-                            f'{source.name}: invalid saved channel layout {channels}'
-                        )
                 sources.append(
                     ReadySource(
                         name=source.name,

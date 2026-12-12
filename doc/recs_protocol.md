@@ -831,8 +831,9 @@ recs watch --json --events listening_state shutdown stopped
 ```
 
 The JSON form writes the initial `status_snapshot` followed by each public event
-as one JSON object per line. Neither form starts a recorder or polls the selected
-recorder. `--events` filters the stream after the initial snapshot. Include
+as one JSON object per line. Neither form starts a recorder. The terminal dashboard refreshes its
+session, pause and disk summary every five seconds. JSON uses only the
+initial snapshot and subscribed events. `--events` filters the stream after the initial snapshot. Include
 `shutdown` or `stopped` if the watcher should recognize a normal server shutdown.
 
 recs publishes these events:
@@ -842,7 +843,7 @@ recs publishes these events:
 | `rows` | `rows` live-display records and current `errors` |
 | `listening_state` | `listening: bool`; emitted when hardware capture starts or stops, including device arrival, loss and capture pause/resume |
 | `recording_tracks_count` | `count: int`; emitted when the number of tracks with an active audio file writer changes |
-| `playback_state` | A `playback_state` object without its `type` field, published when playback starts or returns to waiting |
+| `playback_state` | A `playback_state` object without its `type` field, published on start, pause, resume, jumps and return to waiting |
 | `waveform_layout` | Current track layout and waveform generation for one source |
 | `waveform` | One min/max envelope batch for one source |
 | `shutdown` | empty; recs has begun shutting down |

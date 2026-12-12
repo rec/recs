@@ -7,6 +7,33 @@ from reccy.protocol import rpc
 from recs.daemon import watch
 
 
+def test_summary_refresh_preserves_live_rows() -> None:
+    watcher = watch.StatusWatcher(json_output=True)
+    watcher.set_snapshot({'session_directory': 'old'})
+    watcher.receive(rpc.Event(name='rows', data={'rows': [{'device': 'Mic'}]}))
+    watcher.refresh_summary({'session_directory': 'new', 'rows': []})
+    assert watcher.status['session_directory'] == 'new'
+    assert watcher.status['rows'] == [{'device': 'Mic'}]
+
+
+def test_events_during_snapshot_follow_buffered_events(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    watcher = watch.StatusWatcher(json_output=True)
+    watcher.receive(rpc.Event(name='first'))
+    output: list[str] = []
+
+    def emit(line: str, *, flush: bool) -> None:
+        if not output:
+            output.append('start')
+            watcher.receive(rpc.Event(name='second'))
+        output.append(json.loads(line).get('name', 'snapshot'))
+
+    monkeypatch.setattr(watch, 'print', emit, raising=False)
+    watcher.set_snapshot({})
+    assert output == ['start', 'snapshot', 'first', 'second']
+
+
 class FakeEventClient:
     def __init__(
         self,

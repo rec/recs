@@ -16,7 +16,7 @@ from recs.cfg.cfg import Cfg
 from recs.cfg.device import InputDevice
 from recs.cfg.file_source import FileSource
 from recs.cfg.track import Track
-from recs.runtime import source_process
+from recs.runtime import source_process, source_transport
 from recs.runtime.source_messages import SourceControl, SourceFailure, SourceUpdate
 from recs.runtime.source_process import SourceProcess
 
@@ -94,6 +94,12 @@ def test_join_drains_large_final_update_before_waiting_for_child_exit(
     owner.start()
     try:
         updates: list[SourceUpdate | SourceFailure] = []
+        # Exclude interpreter startup from the drain deadline. Leave the
+        # first update queued so the second send still needs join to drain.
+        deadline = time.monotonic() + 15
+        while owner.received.empty() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert not owner.received.empty()
         owner.join(timeout=2, consume=updates.append)
         assert owner.process.exitcode == 0
         assert [u.frames for u in updates if isinstance(u, SourceUpdate)] == [1, 48_000]
@@ -612,9 +618,23 @@ def test_source_controls_do_not_block_recorder_loop(
     owner.join()
 
 
+def test_failed_control_sender_rejects_later_commands() -> None:
+    reader, writer = mp.Pipe(duplex=False)
+    reader.close()
+    sender = source_transport.SourceControlSender(writer)
+    try:
+        sender.start()
+        sender.publish(SourceControl(calibration_tracks=['1']))
+        assert sender.stopped.wait(1)
+        with pytest.raises(RecsError, match='connection failed'):
+            sender.publish(SourceControl(writing_enabled=False))
+    finally:
+        writer.close()
+
+
 def test_source_control_commands_preserve_order_while_send_blocks() -> None:
     connection = BlockingSendConnection()
-    transport = source_process.SourceControlTransport(connection)
+    transport = source_transport.SourceControlSender(connection)
     transport.start()
     transport.publish(SourceControl(waveforms_enabled=True))
     assert connection.started.wait(0.1)
@@ -640,7 +660,7 @@ def test_source_control_commands_preserve_order_while_send_blocks() -> None:
 
 
 def test_recovery_failover_survives_coalesced_source_controls() -> None:
-    transport = source_process.SourceControlTransport(FakeSendConnection())
+    transport = source_transport.SourceControlSender(FakeSendConnection())
     transport.publish(SourceControl(writing_enabled=True, recovery_failover=True))
     transport.publish(SourceControl(session_directory=Path('replacement')))
 
@@ -654,9 +674,9 @@ def test_recovery_failover_survives_coalesced_source_controls() -> None:
 def test_source_control_commands_fail_explicitly_when_backlogged(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(source_process, 'MAX_PENDING_CONTROLS', 2)
+    monkeypatch.setattr(source_transport, 'MAX_PENDING_CONTROLS', 2)
     connection = BlockingSendConnection()
-    transport = source_process.SourceControlTransport(connection)
+    transport = source_transport.SourceControlSender(connection)
     transport.start()
     transport.publish(SourceControl(waveforms_enabled=True))
     assert connection.started.wait(0.1)

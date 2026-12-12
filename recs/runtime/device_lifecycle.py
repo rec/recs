@@ -580,13 +580,17 @@ def _restored_tracks(
     if saved is None:
         return defaults
     expected = {channel for track in defaults for channel in track.channels}
-    channels = {channel for track in saved for channel in track.channels}
-    if channels != expected:
-        return defaults
     try:
-        tracks = [Track(source, tuple(track.channels)) for track in saved]
-    except RecsError:
-        return defaults
-    if len(channels) != sum(len(track.channels) for track in tracks):
+        if any(not t.channels for t in saved):
+            raise RecsError('Empty track')
+        tracks = [Track(source, tuple(t.channels)) for t in saved]
+        channels = {c for t in tracks for c in t.channels}
+        if len(channels) != sum(len(t.channels) for t in tracks):
+            raise RecsError('Tracks cannot share channels')
+    except RecsError as error:
+        raise RecsError(
+            f'{source.name}: invalid saved channel layout: {error}'
+        ) from error
+    if channels != expected:
         return defaults
     return sorted(tracks, key=lambda track: track.channels)

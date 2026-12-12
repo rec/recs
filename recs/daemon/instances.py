@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 import uuid
 from hashlib import sha256
@@ -396,7 +397,7 @@ def _reserve_settings_claim(path: Path, settings_path: str) -> None:
             raise ValueError(
                 f'Cannot determine the owner of settings {settings_path}'
             ) from None
-        if _process_exists(old.identity.pid):
+        if process_exists(old.identity.pid):
             raise ValueError(
                 f'Recs PID {old.identity.pid} is already saving {settings_path}'
             ) from None
@@ -409,7 +410,22 @@ def _reserve_settings_claim(path: Path, settings_path: str) -> None:
         os.fsync(file.fileno())
 
 
-def _process_exists(pid: int) -> bool:
+def process_exists(pid: int) -> bool:
+    if sys.platform == 'win32':
+        import _winapi
+
+        try:
+            handle = _winapi.OpenProcess(_winapi.SYNCHRONIZE, False, pid)
+        except PermissionError:
+            return True
+        except OSError as error:
+            if error.winerror == 87:  # ERROR_INVALID_PARAMETER, no such PID
+                return False
+            raise
+        try:
+            return _winapi.WaitForSingleObject(handle, 0) == _winapi.WAIT_TIMEOUT
+        finally:
+            _winapi.CloseHandle(handle)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:

@@ -1,6 +1,10 @@
-from recs.cfg import device
+import pytest
+
+from recs.base.errors import RecsError
+from recs.cfg import device, settings
 from recs.cfg.cfg import Cfg
 from recs.cfg.track import source_track
+from recs.runtime.device_lifecycle import DeviceLifecycle
 from recs.runtime.source_tracks import source_tracks
 
 
@@ -9,6 +13,30 @@ def _device_tracks(alias=(), exclude=(), include=()):
     d = source_tracks(cfg)
     actual = {k.name.split()[0].lower(): v for k, v in d}
     return actual, cfg.aliases.to_track
+
+
+def test_exclusion_splits_explicit_pair_and_removes_mono(mock_devices: object) -> None:
+    actual, to_track = _device_tracks(
+        alias=['Pair = ext + 1-2'],
+        include=['Pair', 'ext+3'],
+        exclude=['ext+2', 'ext+3'],
+    )
+    assert actual == {'ext': [to_track('ext+1')]}
+    with pytest.raises(RecsError, match='share channels'):
+        _device_tracks(include=['ext+1-2', 'ext+2'])
+
+
+@pytest.mark.parametrize(
+    'layout', [[[1, 3], [2]], [[2, 1], [3]], [[], [1, 2], [3]], [[1, 2], [2, 3]]]
+)
+def test_capture_rejects_malformed_saved_tracks(
+    mock_devices: object, layout: list[list[int]]
+) -> None:
+    cfg = Cfg(include=['ext'])
+    source, _ = next(source_tracks(cfg))
+    saved = [settings.TrackSettings(channels=c) for c in layout]
+    with pytest.raises(RecsError, match='invalid saved channel layout'):
+        DeviceLifecycle.initial_tracks(cfg, {source.key: saved})
 
 
 def test_empty__device_tracks(mock_devices):

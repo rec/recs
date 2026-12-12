@@ -30,7 +30,118 @@ MAX_MERGED_WAVEFORM_BATCHES = 5
 SOURCE_FINISH_TIMEOUT = 2.0
 
 
-class SourceControlHandler:
+MAX_PENDING_CONTROLS = 128
+
+
+class SourceControlSender:
+    def __init__(self, connection: Connection) -> None:
+        self.connection = connection
+        self.lock = threading.Lock()
+        self.control = SourceControl()
+        self.commands: deque[SourceControl] = deque()
+        self.available = threading.Event()
+        self.stopped = threading.Event()
+        self.error: str | None = None
+        self.thread = threading.Thread(
+            target=self._send,
+            daemon=True,
+            name='SourceControls',
+        )
+
+    def start(self) -> None:
+        self.thread.start()
+
+    def publish(self, control: SourceControl) -> None:
+        with self.lock:
+            if self.error is not None:
+                raise RecsError(f'Source control connection failed: {self.error}')
+            if (
+                control.calibration_tracks is not None
+                or control.cfg_revision is not None
+            ):
+                if (
+                    len(self.commands) + 1 + int(self.control != SourceControl())
+                    > MAX_PENDING_CONTROLS
+                ):
+                    raise RecsError('Source control transport is full')
+                if self.control != SourceControl():
+                    self.commands.append(self.control)
+                    self.control = SourceControl()
+                self.commands.append(control)
+                self.available.set()
+                return
+            self.control = SourceControl(
+                cfg=control.cfg if control.cfg is not None else self.control.cfg,
+                cfg_revision=(
+                    control.cfg_revision
+                    if control.cfg_revision is not None
+                    else self.control.cfg_revision
+                ),
+                session_directory=(
+                    control.session_directory
+                    if control.session_directory is not None
+                    else self.control.session_directory
+                ),
+                track_names=(
+                    control.track_names
+                    if control.track_names is not None
+                    else self.control.track_names
+                ),
+                calibration_tracks=None,
+                tracks=control.tracks
+                if control.tracks is not None
+                else self.control.tracks,
+                waveforms_enabled=(
+                    control.waveforms_enabled
+                    if control.waveforms_enabled is not None
+                    else self.control.waveforms_enabled
+                ),
+                writing_enabled=(
+                    control.writing_enabled
+                    if control.writing_enabled is not None
+                    else self.control.writing_enabled
+                ),
+                recovery_failover=(
+                    control.recovery_failover
+                    if control.writing_enabled is not None
+                    else self.control.recovery_failover
+                ),
+            )
+            self.available.set()
+
+    def stop(self) -> None:
+        self.stopped.set()
+        self.available.set()
+
+    def _send(self) -> None:
+        while not self.stopped.is_set():
+            self.available.wait()
+            self.available.clear()
+            with self.lock:
+                if self.commands:
+                    control = self.commands.popleft()
+                else:
+                    control, self.control = (
+                        self.control,
+                        SourceControl(),
+                    )
+            if control == SourceControl():
+                continue
+            try:
+                self.connection.send(control)
+            except (EOFError, OSError) as error:
+                with self.lock:
+                    self.error = f'{type(error).__name__}: {error}'
+                    self.commands.clear()
+                    self.control = SourceControl()
+                    self.stopped.set()
+                return
+            with self.lock:
+                if self.commands or self.control != SourceControl():
+                    self.available.set()
+
+
+class SourceControlReceiver:
     def __init__(
         self,
         connection: Connection,
@@ -114,7 +225,7 @@ class SourceControlHandler:
             self.error = error
 
 
-class SourceUpdateTransport:
+class SourceUpdateSender:
     def __init__(self, connection: Connection) -> None:
         self.connection = connection
         self.lock = threading.Lock()

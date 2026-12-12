@@ -15,6 +15,18 @@ from recs.runtime.recording_control_protocol import (
 )
 
 
+def test_bridge_stops_on_redirected_eof(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(instances, 'instances_directory', lambda: tmp_path)
+    stdin = tmp_path / 'stdin'
+    stdin.write_bytes(b'')
+    with stdin.open() as stream:
+        monkeypatch.setattr(listening.sys, 'stdin', stream)
+        assert listening.watch_listening() == 0
+    assert json.loads(capsys.readouterr().out) == {'listening': False}
+
+
 def test_listening_means_live_hardware_even_without_files() -> None:
     control = object.__new__(RecordingControl)
     control.runtime_state = SimpleNamespace(recording_paused=False)
@@ -48,7 +60,7 @@ def test_combined_state_tracks_instances_and_fails_closed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(instances, 'instances_directory', lambda: tmp_path)
-    monkeypatch.setattr(listening.os, 'kill', lambda pid, signal: None)
+    monkeypatch.setattr(instances, 'process_exists', lambda pid: True)
     clients: list[object] = []
     active = False
     during_snapshot = False
@@ -92,7 +104,7 @@ def test_combined_state_tracks_instances_and_fails_closed(
         event_endpoint='events',
         protocol_version=1,
     )
-    watcher = listening.ListeningWatcher()
+    watcher = listening.InstanceWatcher()
     watcher.refresh()
     assert json.loads(capsys.readouterr().out)['listening'] is False
     path = tmp_path / 'one.json'
@@ -124,7 +136,7 @@ def test_recording_track_stream_sums_instances_and_reports_absence(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(instances, 'instances_directory', lambda: tmp_path)
-    monkeypatch.setattr(listening.os, 'kill', lambda pid, signal: None)
+    monkeypatch.setattr(instances, 'process_exists', lambda pid: True)
     callbacks: dict[str, Callable[[rpc.Event], None]] = {}
     snapshots: dict[str, dict[str, object]] = {}
     closed: set[str] = set()
@@ -148,7 +160,7 @@ def test_recording_track_stream_sums_instances_and_reports_absence(
             call=lambda command: snapshots[endpoint]
         ),
     )
-    watcher = listening.ListeningWatcher(recording_tracks=True)
+    watcher = listening.InstanceWatcher(recording_tracks=True)
 
     def reported_counts() -> list[int | None]:
         return [

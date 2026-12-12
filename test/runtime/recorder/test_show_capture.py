@@ -16,7 +16,7 @@ from recs.runtime import recorder
 from recs.runtime.recorder import Recorder
 from recs.runtime.source_messages import SourceFailure, SourceUpdate
 from recs.runtime.source_recorder import SourceRecorder
-from recs.runtime.source_transport import SourceUpdateTransport
+from recs.runtime.source_transport import SourceUpdateSender
 from test.runtime.recorder.fakes import FakePoller
 
 SAMPLE_RATE = 48_000
@@ -136,7 +136,7 @@ def test_show_capture_preserves_active_tracks_and_accounts_for_silence(
             self.updates.append(message)
 
     pipe = CapturePipe()
-    transport = SourceUpdateTransport(pipe)
+    transport = SourceUpdateSender(pipe)
     process.source.input_stream = input_stream
     parent._start_record()
     try:

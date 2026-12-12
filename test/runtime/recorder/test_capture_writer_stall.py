@@ -97,6 +97,9 @@ def test_writer_stall_accounts_for_overflow_and_bounds_shutdown(
         assert any('forced_termination' in e.message for e in parent.error_records())
         return
 
+    assert any(isinstance(u, SourceUpdate) and u.capture_complete for u in updates), [
+        u.frame_count for u in updates if isinstance(u, SourceUpdate)
+    ]
     assert not failures
     root = parent.session_directory
     entries, errors = session_record.read_entries(root / 'session-record.jsonl')

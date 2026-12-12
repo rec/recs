@@ -3,12 +3,12 @@ import struct
 from multiprocessing import Pipe
 from time import monotonic
 
-from recs.runtime.source_transport import SourceControlHandler
+from recs.runtime.source_transport import SourceControlReceiver
 
 
 def test_partial_control_message_does_not_block_consumer_or_shutdown() -> None:
     receiver, sender = Pipe(duplex=False)
-    handler = SourceControlHandler(
+    handler = SourceControlReceiver(
         receiver,
         lambda cfg, revision: None,
         lambda directory: None,

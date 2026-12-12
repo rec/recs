@@ -234,6 +234,25 @@ def test_active_gui_control_timeout_reports_unknown_outcome() -> None:
     )
 
 
+def test_accept_after_shutdown_closes_connection() -> None:
+    server = gui_ipc.DaemonGuiServer(lambda: iter([]), Cfg())
+    connection = FakeConnection()
+
+    class LateAccept(SingleAcceptBackend):
+        def close(self) -> None:
+            pass
+
+        def accept(self) -> FakeConnection:
+            server.request_shutdown()
+            return connection
+
+    server.backend = LateAccept(connection, server)
+    server.running = True
+    server._accept()
+    assert connection.closed
+    assert not server.clients
+
+
 def test_daemon_publisher_rejects_second_gui_client() -> None:
     server = gui_ipc.DaemonGuiServer(lambda: iter([]), Cfg())
     existing = FakeListener()
@@ -338,7 +357,7 @@ def test_gui_listener_replies_to_supported_hello() -> None:
     connection = FakeConnection(['{"type":"hello","role":"gui","version":12}\n'])
     listener = gui_ipc.GuiListener(connection, lambda event: None)
 
-    listener._read()
+    listener.protocol.read()
 
     assert connection.sent == ['{"type":"hello","role":"daemon","version":12}\n']
 
@@ -353,7 +372,7 @@ def test_gui_listener_accepts_key_events_after_hello() -> None:
     )
     listener = gui_ipc.GuiListener(connection, events.append)
 
-    listener._read()
+    listener.protocol.read()
 
     assert events == [KeyEvent(type='key_pressed', key='g')]
 
@@ -376,7 +395,7 @@ def test_gui_listener_returns_direct_response_after_hello() -> None:
     )
     listener = gui_ipc.GuiListener(connection, lambda event: None, respond)
 
-    listener._read()
+    listener.protocol.read()
 
     assert connection.sent == [
         '{"type":"hello","role":"daemon","version":12}\n',
@@ -400,6 +419,20 @@ def test_gui_listener_queues_row_writes_when_connection_blocks() -> None:
     listener.close()
 
 
+def test_shutdown_drains_terminal_message_after_blocked_row() -> None:
+    connection = BlockingWriteConnection()
+    listener = gui_ipc.GuiListener(connection, lambda event: None)
+    listener.write('first')
+    assert connection.started.wait(1)
+    listener.write('obsolete')
+    shutdown = threading.Thread(target=listener.shutdown, args=('shutdown',))
+    shutdown.start()
+    connection.release.set()
+    shutdown.join(1)
+    assert connection.sent[-1] == 'shutdown'
+    assert connection.closed
+
+
 def test_client_shutdown_propagates_to_all_listeners() -> None:
     server = gui_ipc.DaemonGuiServer(lambda: iter([]), Cfg())
     first = FakeConnection(
@@ -417,7 +450,7 @@ def test_client_shutdown_propagates_to_all_listeners() -> None:
     )
     server.clients = [first_listener, second]
 
-    first_listener._read()
+    first_listener.protocol.read()
 
     assert server.closed
     assert first.sent == [
@@ -434,7 +467,7 @@ def test_gui_listener_rejects_key_events_before_hello() -> None:
     connection = FakeConnection(['{"type":"key_pressed","key":"g"}\n'])
     listener = gui_ipc.GuiListener(connection, events.append)
 
-    listener._read()
+    listener.protocol.read()
 
     assert connection.sent == [
         (
@@ -451,7 +484,7 @@ def test_gui_listener_rejects_unsupported_hello() -> None:
     connection = FakeConnection(['{"type":"hello","role":"gui","version":1}\n'])
     listener = gui_ipc.GuiListener(connection, lambda event: None)
 
-    listener._read()
+    listener.protocol.read()
 
     assert connection.sent == [
         (
@@ -631,6 +664,10 @@ class FakeListener:
     def write(self, message: str) -> bool:
         self.messages.append(message)
         return not self.broken
+
+    def shutdown(self, message: str) -> None:
+        self.write(message)
+        self.close()
 
     def close(self) -> None:
         self.closed = True

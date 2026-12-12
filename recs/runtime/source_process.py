@@ -3,7 +3,6 @@ import multiprocessing as mp
 import socket
 import sys
 import threading
-from collections import deque
 from collections.abc import Callable, MutableSequence, Sequence
 from multiprocessing import connection
 from pathlib import Path
@@ -28,115 +27,12 @@ from .audio_source import AudioSource
 STOP_TIMEOUT = 2.0
 LINUX_PROCESS_NAME_LIMIT = 15
 PR_SET_NAME = 15
-MAX_PENDING_CONTROLS = 128
 MAX_RECEIVED_UPDATES = 128
-
-
-class SourceControlTransport:
-    def __init__(self, connection: connection.Connection) -> None:
-        self.connection = connection
-        self.lock = threading.Lock()
-        self.control = source_messages.SourceControl()
-        self.commands: deque[source_messages.SourceControl] = deque()
-        self.available = threading.Event()
-        self.stopped = threading.Event()
-        self.thread = threading.Thread(
-            target=self._send,
-            daemon=True,
-            name='SourceControls',
-        )
-
-    def start(self) -> None:
-        self.thread.start()
-
-    def publish(self, control: source_messages.SourceControl) -> None:
-        with self.lock:
-            if (
-                control.calibration_tracks is not None
-                or control.cfg_revision is not None
-            ):
-                if (
-                    len(self.commands)
-                    + 1
-                    + int(self.control != source_messages.SourceControl())
-                    > MAX_PENDING_CONTROLS
-                ):
-                    raise RecsError('Source control transport is full')
-                if self.control != source_messages.SourceControl():
-                    self.commands.append(self.control)
-                    self.control = source_messages.SourceControl()
-                self.commands.append(control)
-                self.available.set()
-                return
-            self.control = source_messages.SourceControl(
-                cfg=control.cfg if control.cfg is not None else self.control.cfg,
-                cfg_revision=(
-                    control.cfg_revision
-                    if control.cfg_revision is not None
-                    else self.control.cfg_revision
-                ),
-                session_directory=(
-                    control.session_directory
-                    if control.session_directory is not None
-                    else self.control.session_directory
-                ),
-                track_names=(
-                    control.track_names
-                    if control.track_names is not None
-                    else self.control.track_names
-                ),
-                calibration_tracks=None,
-                tracks=control.tracks
-                if control.tracks is not None
-                else self.control.tracks,
-                waveforms_enabled=(
-                    control.waveforms_enabled
-                    if control.waveforms_enabled is not None
-                    else self.control.waveforms_enabled
-                ),
-                writing_enabled=(
-                    control.writing_enabled
-                    if control.writing_enabled is not None
-                    else self.control.writing_enabled
-                ),
-                recovery_failover=(
-                    control.recovery_failover
-                    if control.writing_enabled is not None
-                    else self.control.recovery_failover
-                ),
-            )
-            self.available.set()
-
-    def stop(self) -> None:
-        self.stopped.set()
-        self.available.set()
-
-    def _send(self) -> None:
-        while not self.stopped.is_set():
-            self.available.wait()
-            self.available.clear()
-            with self.lock:
-                if self.commands:
-                    control = self.commands.popleft()
-                else:
-                    control, self.control = (
-                        self.control,
-                        source_messages.SourceControl(),
-                    )
-            if control == source_messages.SourceControl():
-                continue
-            try:
-                self.connection.send(control)
-            except (BrokenPipeError, EOFError, OSError):
-                return
-            with self.lock:
-                if self.commands or self.control != source_messages.SourceControl():
-                    self.available.set()
 
 
 class SourceProcess(Runnable):
     control_connection: connection.Connection
-    control_transport: SourceControlTransport
+    control_transport: source_transport.SourceControlSender
     process: mp.Process
     stop_event: Any
 
@@ -250,7 +146,9 @@ class SourceProcess(Runnable):
             name='SourceUpdateReader',
         )
         self.reader.start()
-        self.control_transport = SourceControlTransport(self.control_connection)
+        self.control_transport = source_transport.SourceControlSender(
+            self.control_connection
+        )
         self.control_transport.start()
         self.started = True
         self.stopped = False
@@ -356,9 +254,13 @@ class SourceProcess(Runnable):
         while self.process.is_alive():
             for update in self._take_received():
                 deliver(update)
-            remaining = (
-                self.drain_progress_at + stall if stall is not None else deadline
-            ) - monotonic()
+            if stall is not None:
+                # After the final update only process teardown remains.
+                complete = self.last_received and self.last_received.capture_complete
+                deadline = self.drain_progress_at + (
+                    STOP_TIMEOUT if complete else stall
+                )
+            remaining = deadline - monotonic()
             if remaining <= 0:
                 break
             self.process.join(min(0.05, remaining))
@@ -463,6 +365,16 @@ class SourceProcess(Runnable):
         updates, self.pending_updates = self.pending_updates, []
         if self.started:
             updates.extend(self._take_received())
+            error = self.control_transport.error
+            if error is not None and not self.expected_stop:
+                self.stop()
+                self.reported_failure = True
+                updates.append(
+                    source_messages.SourceFailure(
+                        source_name=self.name,
+                        message=f'Source control connection failed: {error}',
+                    )
+                )
         return updates
 
 
@@ -484,7 +396,7 @@ def _run_source_recorder(
     capture_id: str | None = None,
 ) -> None:
     _set_process_name(process_name)
-    transport = source_transport.SourceUpdateTransport(update_connection)
+    transport = source_transport.SourceUpdateSender(update_connection)
     transport.start()
     try:
         recorder = source_recorder.SourceRecorder(

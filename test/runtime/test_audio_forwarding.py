@@ -30,7 +30,7 @@ from recs.runtime.audio_source import AudioSource
 from recs.runtime.input_buffer import BufferedUpdate, InputBuffer
 from recs.runtime.source_messages import SourceControl
 from recs.runtime.source_recorder import SourceRecorder
-from recs.runtime.source_transport import SourceUpdateTransport
+from recs.runtime.source_transport import SourceUpdateSender
 
 
 @pytest.fixture
@@ -316,7 +316,7 @@ def test_forwarding_does_not_change_recorded_wav(
         tmp_path / 'session',
         stop,
         [Track(source, '1-2')],
-        SourceUpdateTransport(updates),
+        SourceUpdateSender(updates),
         audio_listener=owner.listener if owner else None,
         audio_key=owner.key if owner else b'',
         audio_counters=owner.counters if owner else None,

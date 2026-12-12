@@ -32,7 +32,7 @@ from recs.runtime.input_buffer import InputBuffer
 from recs.runtime.source_calibration import SourceCalibration
 from recs.runtime.source_messages import SourceUpdate
 from recs.runtime.source_recorder import SourceRecorder
-from recs.runtime.source_transport import SourceUpdateTransport
+from recs.runtime.source_transport import SourceUpdateSender
 
 
 def test_input_buffer_drops_updates_when_memory_reserve_is_reached(
@@ -135,7 +135,7 @@ def test_input_buffer_reports_dropped_frames_once(
 
 def test_source_updates_do_not_block_when_parent_read_blocks() -> None:
     connection = BlockingConnection()
-    transport = SourceUpdateTransport(connection)
+    transport = SourceUpdateSender(connection)
     first = SourceUpdate(
         channels={'1': ChannelState()},
         files=[],
@@ -158,7 +158,7 @@ def test_source_updates_do_not_block_when_parent_read_blocks() -> None:
 
 def test_source_update_finish_waits_for_final_send() -> None:
     connection = BlockingConnection()
-    transport = SourceUpdateTransport(connection)
+    transport = SourceUpdateSender(connection)
     transport.start()
     transport.publish(
         SourceUpdate(
@@ -182,7 +182,7 @@ def test_source_update_finish_waits_for_final_send() -> None:
 
 def test_source_update_finish_has_a_deadline() -> None:
     connection = BlockingConnection()
-    transport = SourceUpdateTransport(connection)
+    transport = SourceUpdateSender(connection)
     transport.start()
     transport.publish(SourceUpdate(channels={}, files=[], frames=0, source_name='Mic'))
     assert connection.started.wait(0.1)
@@ -197,7 +197,7 @@ def test_source_update_finish_has_a_deadline() -> None:
 def test_source_update_finish_returns_after_the_reader_disconnects() -> None:
     reader, writer = Pipe(duplex=False)
     reader.close()
-    transport = SourceUpdateTransport(writer)
+    transport = SourceUpdateSender(writer)
     transport.start()
     update = SourceUpdate(channels={}, files=[], frames=0, source_name='Mic')
     transport.publish(update)
@@ -218,7 +218,7 @@ def test_source_update_finish_returns_after_the_reader_disconnects() -> None:
 
 def test_source_update_transport_reports_blocked_send_time() -> None:
     connection = BlockingConnection()
-    transport = SourceUpdateTransport(connection)
+    transport = SourceUpdateSender(connection)
     update = SourceUpdate(
         channels={'1': ChannelState()},
         files=[],
@@ -289,7 +289,7 @@ def test_source_recorder_records_input_that_finishes_during_startup(
         tmp_path,
         threading.Event(),
         [Track(source, '1')],
-        SourceUpdateTransport(BlockingConnection()),
+        SourceUpdateSender(BlockingConnection()),
     )
 
     recorder.run()
@@ -336,7 +336,7 @@ def test_source_recorder_runs_control_updates_without_audio(
         Path('session'),
         stop_event,
         [Track(source, '1')],
-        SourceUpdateTransport(BlockingConnection()),
+        SourceUpdateSender(BlockingConnection()),
     )
 
     assert recorder.cfg.recording.record_everything is False
@@ -371,7 +371,7 @@ def test_source_recorder_replays_only_after_error_and_directory_switch(
         flush_time=0,
         flush_overlap_time=0.5,
     )
-    transport = SourceUpdateTransport(BlockingConnection())
+    transport = SourceUpdateSender(BlockingConnection())
     recorder = SourceRecorder(
         cfg,
         EmptyControlConnection(),
@@ -551,7 +551,7 @@ def test_source_update_merge_preserves_file_metadata_backlog() -> None:
 
 def test_source_events_survive_blocked_send_and_precede_failure() -> None:
     connection = BlockingConnection()
-    transport = SourceUpdateTransport(connection)
+    transport = SourceUpdateSender(connection)
     telemetry = SourceUpdate(channels={}, files=[], frames=1, source_name='Mic')
     transport.start()
     transport.publish(telemetry)
@@ -576,7 +576,7 @@ def test_source_event_backlog_fails_explicitly_when_full(
 ) -> None:
     monkeypatch.setattr(source_transport, 'MAX_PENDING_EVENTS', 2)
     connection = BlockingConnection()
-    transport = SourceUpdateTransport(connection)
+    transport = SourceUpdateSender(connection)
     transport.start()
     transport.publish(SourceUpdate(channels={}, files=[], frames=1, source_name='Mic'))
     assert connection.started.wait(0.1)

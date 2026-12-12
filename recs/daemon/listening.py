@@ -2,7 +2,6 @@
 
 import json
 import os
-import select
 import sys
 import threading
 import time
@@ -13,7 +12,7 @@ from reccy.protocol import rpc
 from . import instances
 
 
-class ListeningWatcher:
+class InstanceWatcher:
     def __init__(self, *, recording_tracks: bool = False) -> None:
         self.recording_tracks = recording_tracks
         self.clients: dict[str, rpc.EventClient] = {}
@@ -59,9 +58,7 @@ class ListeningWatcher:
                 descriptor = instances.InstanceDescriptor.model_validate_json(
                     path.read_text()
                 )
-                try:
-                    os.kill(descriptor.identity.pid, 0)
-                except ProcessLookupError:
+                if not instances.process_exists(descriptor.identity.pid):
                     continue
                 descriptors[descriptor.identity.start_token] = descriptor
             with self.lock:
@@ -84,7 +81,7 @@ class ListeningWatcher:
                         events=(
                             ['recording_tracks_count', 'shutdown', 'stopped']
                             if self.recording_tracks
-                            else None
+                            else ['listening_state', 'shutdown', 'stopped']
                         ),
                     )
                     self.clients[key] = client
@@ -151,13 +148,21 @@ class ListeningWatcher:
 
 
 def watch_listening(*, recording_tracks: bool = False) -> int:
-    watcher = ListeningWatcher(recording_tracks=recording_tracks)
+    watcher = InstanceWatcher(recording_tracks=recording_tracks)
+    eof = threading.Event()
+
+    def read_stdin() -> None:
+        try:
+            while os.read(sys.stdin.fileno(), 4096):
+                pass
+        finally:
+            eof.set()
+
+    threading.Thread(target=read_stdin, daemon=True, name='WatchStdin').start()
     try:
         while True:
             watcher.refresh()
-            if select.select([sys.stdin], [], [], 1)[0] and not os.read(
-                sys.stdin.fileno(), 1
-            ):
+            if eof.wait(1):
                 return 0
     finally:
         watcher.close()

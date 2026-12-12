@@ -39,7 +39,7 @@ class RecsProtocolTests(unittest.TestCase):
             respond,
         )
 
-        listener._read()
+        listener.protocol.read()
 
         self.assertEqual(
             [json.loads(message) for message in connection.sent],
@@ -64,7 +64,7 @@ class RecsProtocolTests(unittest.TestCase):
         connection = FakeConnection(['{"type":"calibrate"}\n'])
         listener = gui_ipc.GuiListener(connection, lambda event: None)
 
-        listener._read()
+        listener.protocol.read()
 
         self.assertEqual(
             [json.loads(message) for message in connection.sent],
@@ -85,7 +85,7 @@ class RecsProtocolTests(unittest.TestCase):
         connection = FakeConnection(['{"type":"hello","role":"gui","version":1}\n'])
         listener = gui_ipc.GuiListener(connection, lambda event: None)
 
-        listener._read()
+        listener.protocol.read()
 
         self.assertEqual(
             [json.loads(message) for message in connection.sent],

@@ -17,6 +17,8 @@ class Track(hash_cmp.HashCmp):
         if isinstance(channels, str):
             self.channels = _channels(channels, source.name, source.channels)
         else:
+            if channels:
+                validate_channels(channels, source.channels)
             self.channels = channels
 
         self._key = source.key, self.channels
@@ -39,27 +41,27 @@ class Track(hash_cmp.HashCmp):
         return f"Track('{self}')"
 
 
+def validate_channels(channels: Sequence[int], maximum: int) -> None:
+    if len(channels) not in (1, 2):
+        raise RecsError('Only mono or stereo are supported')
+    if channels[0] <= 0:
+        raise RecsError('Channels must be positive')
+    if len(channels) == 2 and channels[1] != channels[0] + 1:
+        raise RecsError('Stereo channels must be adjacent and in order')
+    if channels[-1] > maximum:
+        suffix = 's' if maximum != 1 else ''
+        raise RecsError(f'Device has only {maximum} channel{suffix}')
+
+
 def _channels(channel: str, device_name: str, max_channels: int) -> tuple[int, ...]:
     try:
         split = channel.split('-')
-        if not (1 <= len(split) <= 2):
-            raise ValueError('Only mono or stereo are supported')
-
         try:
             channels = tuple(int(i) for i in split)
         except ValueError:
             raise ValueError('Channels must be numbers') from None
 
-        if channels[0] <= 0:
-            raise ValueError('Channels must be positive')
-
-        if len(channels) > 1 and channels[0] + 1 != channels[1]:
-            raise ValueError('Channels must be in order')
-
-        if channels[-1] > max_channels:
-            s = '' if max_channels == 1 else 's'
-            raise ValueError(f'Device has only {max_channels} channel{s}')
-
+        validate_channels(channels, max_channels)
         return channels
 
     except ValueError as e:
@@ -78,42 +80,22 @@ def source_track(
     if inc and not incs:
         return
 
-    tracks = [i for i in incs if i.channels]
+    excluded = {c for t in excs for c in t.channels}
+    explicit = [t for t in incs if t.channels]
+    if explicit:
+        selected: set[int] = set()
+        for track in explicit:
+            channels = tuple(c for c in track.channels if c not in excluded)
+            if selected.intersection(channels):
+                raise RecsError(f'Tracks cannot share channels: {track}')
+            selected.update(channels)
+            if channels:
+                yield Track(d, channels)
+        return
 
-    ic = {int(c) for t in tracks for c in t.channels} or set(range(1, d.channels + 1))
-    ec = {int(c) for t in excs for c in t.channels}
-
-    channels = sorted(ic - ec)
-
-    def track_channel() -> int:
-        return tracks[0].channels[-1]
-
-    while channels:
-        if tracks:
-            found = False
-            while channels and track_channel() >= channels[0]:
-                channels.pop(0)
-                found = True
-
-            if found:
-                yield tracks.pop(0)
-                continue
-
-            if not channels:
-                break
-
-        c1 = channels.pop(0)
-        ch = f'{c1}'
-        if (
-            channels
-            and channels[0] == c1 + 1
-            and c1 % 2
-            and not (tracks and track_channel() == c1 + 1)
-        ):
-            c2 = channels.pop(0)
-            assert c1 + 1 == c2
-            ch = f'{c1}-{c2}'
-
-        yield Track(d, ch)
-
-    yield from tracks
+    for first in range(1, d.channels + 1, 2):
+        channels = tuple(
+            c for c in (first, first + 1) if c <= d.channels and c not in excluded
+        )
+        if channels:
+            yield Track(d, channels)

@@ -37,7 +37,7 @@ from recs.recording.session_record import EventRecord, MarkerPosition, timestamp
 from recs.runtime.input_buffer import BufferedUpdate, InputBuffer
 from recs.runtime.source_calibration import SourceCalibration
 from recs.runtime.source_messages import BufferStats, SourceUpdate
-from recs.runtime.source_transport import SourceControlHandler, SourceUpdateTransport
+from recs.runtime.source_transport import SourceControlReceiver, SourceUpdateSender
 
 from .audio_forwarding import ERROR, FAILED, STATE, AudioForwarder
 from .capture_windows import CaptureWindows
@@ -48,7 +48,7 @@ POLL_TIMEOUT = 0.05
 class SourceControlApplier:
     def __init__(self, recorder: 'SourceRecorder', connection: Connection) -> None:
         self.recorder = recorder
-        self.handler = SourceControlHandler(
+        self.handler = SourceControlReceiver(
             connection,
             self.set_cfg,
             self.set_session_directory,
@@ -242,7 +242,7 @@ class SourceRecorder(Runnables):
         session_directory: Path,
         stop_event: Any,
         tracks: Sequence[Track],
-        update_transport: SourceUpdateTransport,
+        update_transport: SourceUpdateSender,
         track_names: SourceTrackNames | None = None,
         waveforms_enabled: bool = False,
         waveform_generation: int = 0,
