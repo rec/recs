@@ -3,11 +3,8 @@ revision = 3
 requires-python = ">=3.13"
 
 [options]
-exclude-newer = "2026-11-25T18:13:59.281278Z"
+exclude-newer = "2026-12-05T16:55:04.712366Z"
 exclude-newer-span = "P1W"
-
-[options.exclude-newer-package]
-ty = "2026-12-03T00:00:00Z"
 
 [[package]]
 name = "annotated-types"
@@ -208,7 +205,7 @@ wheels = [
 [[package]]
 name = "dvice"
 version = "0.2.0"
-source = { git = "https://github.com/rec/dvice.git?branch=main#c7c6c2b9c423c6117bb49bc0d5ec81b1aabfd3a7" }
+source = { git = "https://github.com/rec/dvice.git?branch=main#d9fabcb9f1bbb8577f4507d5ae322618c73322c0" }
 dependencies = [
     { name = "pydantic" },
     { name = "sounddevice" },

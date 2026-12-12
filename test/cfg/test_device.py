@@ -58,11 +58,12 @@ def test_input_device_preserves_driver_blocks_and_uses_adc_time(
             *,
             callback: Callable[[np.ndarray, int, object, int], None],
             channels: int,
-            device: str,
+            device: int,
             dtype: SdType,
             samplerate: int,
             **options: int | float,
         ) -> None:
+            assert device == 1
             assert options == {
                 k: v
                 for k, v in {'blocksize': requested_frames, 'latency': latency}.items()
@@ -88,7 +89,18 @@ def test_input_device_preserves_driver_blocks_and_uses_adc_time(
 
     monkeypatch.setattr(sounddevice, 'InputStream', FakeInputStream)
     source = device.InputDevice(
-        {'name': 'Mic', 'max_input_channels': 1, 'default_samplerate': 48_000}
+        {
+            'name': 'Mic',
+            'max_input_channels': 1,
+            'default_samplerate': 48_000,
+            'uid': 'selected',
+            'index': 0,
+        }
+    )
+    monkeypatch.setattr(
+        sounddevice,
+        'query_devices',
+        lambda: [dict(source.info, uid='other'), dict(source.info, index=1)],
     )
 
     source.input_stream(

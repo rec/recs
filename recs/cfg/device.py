@@ -4,7 +4,7 @@ from typing import Any, cast, override
 
 import numpy as np
 from dvice import discovery
-from dvice.device import DeviceDict, device_key
+from dvice.device import DeviceDict, device_key, input_device_index
 from threa import Runnable, Wrapper
 
 from recs.base import app_command, times
@@ -64,7 +64,7 @@ class InputDevice(Source):
         stream = sounddevice.InputStream(
             callback=callback,
             channels=self.channels,
-            device=self.name,
+            device=input_device_index(sounddevice.query_devices(), self.key),
             dtype=sdtype,
             samplerate=self.samplerate,
             **({'blocksize': blocksize} if blocksize is not None else {}),

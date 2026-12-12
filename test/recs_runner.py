@@ -14,7 +14,7 @@ from threa import HasThread
 from ufor.encoding import Format
 
 from recs.base import times
-from recs.cfg import run_cli
+from recs.cfg import device, run_cli
 from recs.cfg.cfg import Cfg
 from test.conftest import BLOCK_SIZE, TIMESTAMP
 from test.mock_input_stream import InputStreamReporter
@@ -153,14 +153,16 @@ class RecsRunner(BaseModel):
 
         import sounddevice
 
+        monkeypatch.setattr(sounddevice, 'query_devices', device.query_devices)
         monkeypatch.setattr(sounddevice, 'InputStream', self.make_input_stream)
         monkeypatch.setattr(times, 'timestamp', self.timestamp)
 
     def make_input_stream(
         self, **ka: object
     ) -> InputStreamReporter | FixtureInputStream:
-        device = cast(str, ka['device'])
-        audio = self.state.input_audio.get(device)
+        index = cast(int, ka['device'])
+        name = str(device.query_devices()[index]['name'])
+        audio = self.state.input_audio.get(name)
         if audio is not None:
             s = FixtureInputStream(
                 callback=cast(
@@ -168,13 +170,14 @@ class RecsRunner(BaseModel):
                     ka['callback'],
                 ),
                 channels=cast(int, ka['channels']),
-                device=device,
+                device=name,
                 dtype=ka['dtype'],
                 samplerate=cast(int, ka['samplerate']),
                 audio=audio,
                 block_size=self.options.block_size,
             )
         else:
+            ka['device'] = name
             s = InputStreamReporter(**ka)
         s._timestamp = self.state.timestamp
         self.state.streams.append(s)
