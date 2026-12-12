@@ -9,6 +9,7 @@ import tyro
 from pydantic import BaseModel, Field
 from reccy.configuration.settings import write_text_atomically
 from reccy.runtime import logging
+from ufor.journal import FileRecord, audio_stream_parts
 
 from ..base.errors import RecsError
 from . import session_record
@@ -330,7 +331,7 @@ def _track_reports(
         if isinstance(file, session_record.AudioFileRecord):
             audio = file
             try:
-                source, track_name = session_record.audio_stream_parts(audio.stream_id)
+                source, track_name = audio_stream_parts(audio.stream_id)
             except ValueError:
                 source, track_name = audio.source, audio.track_name
             source = audio.source or source
@@ -410,9 +411,7 @@ def _disk_report(
 def _timestamp(record: session_record.Record | None) -> str | None:
     if isinstance(
         record,
-        session_record.EventRecord
-        | session_record.FileRecord
-        | session_record.WarningRecord,
+        session_record.EventRecord | FileRecord | session_record.WarningRecord,
     ):
         return record.timestamp
     return None

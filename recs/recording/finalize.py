@@ -12,6 +12,7 @@ from reccy.configuration.settings import write_text_atomically
 from reccy.runtime import logging
 from ufor.assets import Asset
 from ufor.codec import score_toml
+from ufor.journal import apply_file_event, audio_stream_parts, stored_count
 from ufor.recording import (
     AudioFragment,
     AudioStream,
@@ -96,35 +97,33 @@ def prepare_recording(
         if isinstance(entries[-1], session_record.SessionFooter) and not notes
         else None
     )
-    starts = [
-        e
-        for e in entries
-        if isinstance(
-            e, session_record.AudioFileRecord | session_record.EventFileRecord
-        )
-        and e.type == 'file_started'
-    ]
-    finishes = [
-        e
-        for e in entries
-        if isinstance(
-            e, session_record.AudioFileRecord | session_record.EventFileRecord
-        )
-        and e.type == 'file_finished'
-    ]
-    keys = [(f.stream_id, f.path) for f in finishes]
-    if len(keys) != len(set(keys)):
-        raise RecsError('Duplicate finished file identity in session record')
-    discarded = {
-        (e.stream_id, e.path)
-        for e in entries
-        if isinstance(e, session_record.AudioFileRecord) and e.type == 'file_discarded'
-    }
-    unfinished = [
-        f
-        for f in starts
-        if (f.stream_id, f.path) not in keys and (f.stream_id, f.path) not in discarded
-    ]
+    opened: dict[
+        tuple[str, str], session_record.AudioFileRecord | session_record.EventFileRecord
+    ] = {}
+    starts: dict[
+        tuple[str, str], session_record.AudioFileRecord | session_record.EventFileRecord
+    ] = {}
+    finishes: list[session_record.AudioFileRecord | session_record.EventFileRecord] = []
+    for entry in entries:
+        if not isinstance(
+            entry, session_record.AudioFileRecord | session_record.EventFileRecord
+        ):
+            continue
+        key = entry.stream_id, entry.path
+        if entry.type == 'file_finished' and key in starts:
+            raise RecsError('Duplicate finished file identity in session record')
+        try:
+            start = apply_file_event(
+                opened, entry.type, entry.stream_id, entry.path, entry
+            )
+        except ValueError as error:
+            raise RecsError(str(error)) from error
+        if entry.type == 'file_finished':
+            if start is None:
+                raise RecsError(f'Expected exactly one file start for {entry.path}')
+            starts[key] = start
+            finishes.append(entry)
+    unfinished = list(opened.values())
     if unfinished:
         notes.append(
             f'{len(unfinished)} unfinished files are listed explicitly; '
@@ -173,14 +172,7 @@ def prepare_recording(
         events: list[EventFragment] = []
         descriptions: list[tuple[int, int, list[int] | None]] = []
         for finished in files:
-            matches = [
-                f
-                for f in starts
-                if f.stream_id == source_id and f.path == finished.path
-            ]
-            if len(matches) != 1:
-                raise RecsError(f'Expected exactly one file start for {finished.path}')
-            started = matches[0]
+            started = starts[source_id, finished.path]
             if type(started) is not type(finished):
                 raise RecsError(f'File lifecycle metadata disagrees: {finished.path}')
             path = root / finished.path
@@ -202,8 +194,10 @@ def prepare_recording(
             )
             relative_path = asset_path(asset)
             assets.append(asset)
-            if finished.quantity_count is None:
-                raise RecsError(f'Finished file has no quantity count: {finished.path}')
+            try:
+                quantity = stored_count(header.version, finished.quantity_count)
+            except ValueError as error:
+                raise RecsError(f'{error}: {finished.path}') from error
             if isinstance(finished, session_record.AudioFileRecord):
                 assert isinstance(started, session_record.AudioFileRecord)
                 if started.clock_id != finished.clock_id:
@@ -213,8 +207,7 @@ def prepare_recording(
                         f'Audio has no native frame interval: {finished.path}'
                     )
                 if not finished.audio_spans and (
-                    finished.frame_count - started.frame_count
-                    != finished.quantity_count
+                    finished.frame_count - started.frame_count != quantity
                 ):
                     raise RecsError(
                         f'Audio frame interval disagrees with count: {finished.path}'
@@ -230,7 +223,7 @@ def prepare_recording(
                     or started.channels
                     or (len(source_channels) if source_channels else None)
                 )
-                frames = finished.quantity_count
+                frames = quantity
                 if verify_files or rate is None or channels is None:
                     info = soundfile.info(path)
                     rate, channels, frames = info.samplerate, info.channels, info.frames
@@ -249,7 +242,7 @@ def prepare_recording(
                                 f'Audio spans do not cover the payload: {relative_path}'
                             )
                         offset += span.count
-                    if offset != frames or offset != finished.quantity_count:
+                    if offset != frames or offset != quantity:
                         raise RecsError(
                             f'Audio span count disagrees with payload: {relative_path}'
                         )
@@ -257,7 +250,7 @@ def prepare_recording(
                         AudioFragment(asset=asset.name, **s.model_dump())
                         for s in finished.audio_spans
                     )
-                elif frames == finished.quantity_count:
+                elif frames == quantity:
                     audio.append(
                         AudioFragment(
                             asset=asset.name,
@@ -283,7 +276,7 @@ def prepare_recording(
                 events.append(
                     EventFragment(
                         asset=asset.name,
-                        event_count=finished.quantity_count,
+                        event_count=quantity,
                         timing='recs_events',
                         start=finished.start_tick,
                         end=finished.end_tick,
@@ -361,7 +354,7 @@ def prepare_recording(
             raise RecsError(
                 f'Source channel labels disagree with audio width: {source_id}'
             )
-        source_name, track_name = session_record.audio_stream_parts(source_id)
+        source_name, track_name = audio_stream_parts(source_id)
         source_name = files[0].source or source_name
         track_name = files[0].track_name or track_name
         streams.append(
@@ -393,7 +386,7 @@ def prepare_recording(
         if rate is None:
             raise RecsError(f'Audio timeline has no device rate: {source_id}')
         clock = Timebase(name=timeline.clock_id, rate=Rate(numerator=rate))
-        source_name, track_name = session_record.audio_stream_parts(source_id)
+        source_name, track_name = audio_stream_parts(source_id)
         clocks.append(clock)
         streams.append(
             AudioStream(

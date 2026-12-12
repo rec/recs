@@ -4,6 +4,7 @@ from time import monotonic_ns
 from pydantic import BaseModel, ValidationError
 from soundfile import SoundFileError
 from ufor.events import KeyEvent
+from ufor.journal import FileRecord, audio_stream_id
 from ufor.recording import AudioSpan
 from ufor.time import ClockObservation, Position, Rate, Timebase
 
@@ -191,7 +192,7 @@ class RecordingSession:
             timestamp=session_record.timestamp_to_json(
                 recording_paths.timestamp_or_now(file.start_timestamp)
             ),
-            stream_id=session_record.audio_stream_id(
+            stream_id=audio_stream_id(
                 file.source_name, file.track_name, file.capture_id
             ),
             frame_count=file.start_frame,
@@ -258,7 +259,7 @@ class RecordingSession:
                     )
                 )
                 self.key_ordinal += 1
-            if isinstance(entry, session_record.FileRecord):
+            if isinstance(entry, FileRecord):
                 path = Path(entry.path)
                 entry = entry.model_copy(
                     update={

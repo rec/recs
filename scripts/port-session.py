@@ -3,10 +3,10 @@ import json
 import sys
 from pathlib import Path
 from typing import Annotated
-from urllib.parse import quote
 
 import tyro
 from pydantic import BaseModel
+from ufor.journal import audio_stream_id
 
 
 class Arguments(BaseModel, frozen=True):
@@ -39,10 +39,6 @@ def audio_fields(record: dict[str, object]) -> tuple[str, str, str, int]:
     if not isinstance(clock_id, str):
         clock_id = capture_clock_id(source)
     return source, track_name, clock_id, sample_rate
-
-
-def audio_stream_id(source: str, track_name: str) -> str:
-    return f'audio:{quote(source, safe="-_.~")}:{quote(track_name, safe="-_.~")}'
 
 
 def port(path: Path) -> bool:

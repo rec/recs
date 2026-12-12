@@ -4,11 +4,11 @@ from pathlib import Path
 from typing import NamedTuple
 from weakref import WeakSet
 
+from ufor.journal import audio_stream_id
 from ufor.recording import AudioSpan, Gap, GapReason
 
 from recs.audio.channel_writer import ChannelWriter
 from recs.cfg.track_names import track_name
-from recs.recording import session_record
 from recs.recording.session_record import AudioTimelineRecord
 
 
@@ -175,9 +175,7 @@ def audio_timeline(
     name = track_name(writer.track_names, writer.track) or writer.track.name
     return AudioTimelineRecord(
         clock_id=capture_clock_id(capture_id or writer.track.source.name),
-        stream_id=session_record.audio_stream_id(
-            writer.track.source.name, name, capture_id
-        ),
+        stream_id=audio_stream_id(writer.track.source.name, name, capture_id),
         sample_rate=writer.track.source.samplerate,
         source_channels=list(writer.track.channels),
         start=observed[0].start,

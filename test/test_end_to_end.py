@@ -11,6 +11,7 @@ from dvice.device import DeviceDict
 from pytest_regressions.data_regression import DataRegressionFixture
 from threa import HasThread
 from ufor.encoding import Format
+from ufor.journal import audio_stream_id, audio_stream_parts
 
 from recs.base import times
 from recs.cfg import device, run_cli
@@ -271,10 +272,10 @@ def _stable_record(record: session_record.SessionRecord) -> dict[str, object]:
         if len(parts) >= 6 and parts[0] == 'files' and _is_session_part(parts, 4):
             path = Path('files', '<session>', *parts[5:]).as_posix()
         file['path'] = path
-        source, track_name = session_record.audio_stream_parts(str(file['stream_id']))
+        source, track_name = audio_stream_parts(str(file['stream_id']))
         source = Path(source).relative_to(REPO_ROOT).as_posix()
         file['clock_id'] = f'clock:{source}'
-        file['stream_id'] = session_record.audio_stream_id(source, track_name)
+        file['stream_id'] = audio_stream_id(source, track_name)
     result['events'] = [
         e for e in result.get('events', []) if e['type'] != 'capture_diagnostics'
     ]

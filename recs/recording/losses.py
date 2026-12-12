@@ -1,5 +1,6 @@
 """Preserve unknown capture loss without inventing missing frame counts."""
 
+from ufor.journal import audio_stream_parts
 from ufor.recording import AudioDiscontinuity, AudioStream, RecordingScore
 
 from . import session_record
@@ -43,7 +44,7 @@ def preserve_audio_losses(
             )
             source = stream.source_name or stream.source_id
             if source.startswith('audio:'):
-                source = session_record.audio_stream_parts(source)[0]
+                source = audio_stream_parts(source)[0]
             if stream.stream.timebase in unlocated_clocks or (
                 source in unlocated and stream.stream.timebase not in located
             ):

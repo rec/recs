@@ -16,6 +16,7 @@ import tyro
 from pydantic import BaseModel
 from ufor.assets import Asset, ContentIdentity, RelativeFileLocation
 from ufor.codec import parse_score, score_toml
+from ufor.journal import audio_stream_id
 from ufor.recording import AudioFragment, AudioStream, Recording, RecordingScore
 from ufor.streams import AudioType
 from ufor.time import Rate, Timebase
@@ -442,7 +443,7 @@ def _write_session_record(
         ]
         path = (Path('audio') / _media_name(item)).as_posix()
         clock_id = f'clock-{identity}'
-        stream_id = session_record.audio_stream_id(item.source_name, item.track_name)
+        stream_id = audio_stream_id(item.source_name, item.track_name)
         writer.write(
             session_record.EventRecord(
                 type='source_online',

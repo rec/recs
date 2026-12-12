@@ -4,10 +4,10 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
-from urllib.parse import quote, unquote
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from ufor.base import Identifier
+from ufor.journal import FileRecord, is_audio_record
 from ufor.recording import AudioSpan, Gap
 from ufor.time import ClockObservation, Timebase
 
@@ -81,16 +81,6 @@ class EventRecord(BaseModel):
     osc_node: str | None = None
     metadata: dict[str, object] | None = None
     positions: list[MarkerPosition] | None = None
-
-
-class FileRecord(BaseModel, frozen=True):
-    type: Literal['file_started', 'file_finished', 'file_discarded']
-    timestamp: str
-    stream_id: str
-    path: str
-    quantity_count: int | None = Field(default=None, ge=0, strict=True)
-
-    model_config = ConfigDict(extra='forbid')
 
 
 class AudioFileRecord(FileRecord, frozen=True):
@@ -187,35 +177,6 @@ Record = (
     | SessionHeader
     | WarningRecord
 )
-
-
-def audio_stream_id(source: str, track_name: str, capture_id: str | None = None) -> str:
-    result = f'audio:{quote(source, safe="-_.~")}:{quote(track_name, safe="-_.~")}'
-    return (
-        result if capture_id is None else f'{result}:{quote(capture_id, safe="-_.~")}'
-    )
-
-
-def audio_stream_parts(stream_id: str) -> tuple[str, str]:
-    prefix, separator, encoded = stream_id.partition(':')
-    source, separator2, track_and_capture = encoded.partition(':')
-    if prefix != 'audio' or not separator:
-        raise ValueError(f'Invalid audio stream ID: {stream_id!r}')
-    if not separator2:
-        return 'legacy', unquote(encoded)
-    track_name, separator3, capture_id = track_and_capture.partition(':')
-    if not source or not track_name:
-        raise ValueError(f'Invalid audio stream ID: {stream_id!r}')
-    if (
-        audio_stream_id(
-            unquote(source),
-            unquote(track_name),
-            unquote(capture_id) if separator3 else None,
-        )
-        != stream_id
-    ):
-        raise ValueError(f'Non-canonical audio stream ID: {stream_id!r}')
-    return unquote(source), unquote(track_name)
 
 
 class SessionRecordWriter:
@@ -359,9 +320,7 @@ def _parse_entry(
     if record_type == 'header':
         return SessionHeader.model_validate(data)
     if record_type in {'file_finished', 'file_started', 'file_discarded'}:
-        if isinstance(data.get('stream_id'), str) and data['stream_id'].startswith(
-            'audio:'
-        ):
+        if is_audio_record(data):
             return AudioFileRecord.model_validate(data)
         return EventFileRecord.model_validate(data)
     if record_type == 'clock_observation':
