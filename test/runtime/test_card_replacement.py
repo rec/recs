@@ -7,6 +7,43 @@ from recs.recording import recording_paths
 from recs.runtime import card_replacement
 
 
+def test_poll_gates_probes_and_timeout_uses_one_snapshot(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    disk = recording_paths.MountedDisk(tmp_path, 'uuid')
+    monkeypatch.setattr(recording_paths, 'mounted_disk', lambda path: disk)
+    probes: list[int] = []
+
+    def mounts() -> list[recording_paths.MountedDisk]:
+        probes.append(1)
+        return [disk]
+
+    monkeypatch.setattr(recording_paths, 'mounted_disks_with_uuid', mounts)
+    cfg = Cfg(
+        output_directory=str(tmp_path),
+        card_replace_poll_seconds=1,
+        card_replace_timeout_seconds=10,
+    )
+    replacement = card_replacement.CardReplacement()
+    replacement.start(cfg, tmp_path, 100)
+    for now in [100, 100.1, 100.2, 110]:
+        replacement.destination(cfg, now)
+    assert len(probes) == 2
+
+
+def test_stalled_volume_probe_is_bounded(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(recording_paths.sys, 'platform', 'linux')
+
+    def timeout(args: list[str], *, timeout: float, **kwargs: object) -> None:
+        assert timeout <= 1
+        raise recording_paths.subprocess.TimeoutExpired(args, timeout)
+
+    monkeypatch.setattr(recording_paths.subprocess, 'run', timeout)
+    assert recording_paths.mounted_disk_uuid(tmp_path) is None
+
+
 def test_card_replacement_uses_same_relative_output_path_on_new_card(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -36,7 +73,7 @@ def test_card_replacement_uses_same_relative_output_path_on_new_card(
     destination = replacement.destination(cfg, 101)
 
     assert destination == card_replacement.CardReplacementDestination(
-        new / 'recs' / 'audio', 'replacement_card_available'
+        new / 'recs' / 'audio', 'replacement_card_available', new_disk
     )
 
 
@@ -57,7 +94,9 @@ def test_card_replacement_falls_back_to_old_card_after_timeout(
 
     assert replacement.destination(
         cfg, 400
-    ) == card_replacement.CardReplacementDestination(output, 'replacement_timeout')
+    ) == card_replacement.CardReplacementDestination(
+        output, 'replacement_timeout', old_disk
+    )
 
 
 def test_unmounted_card_replacement_uses_remounted_original_immediately(
@@ -77,4 +116,6 @@ def test_unmounted_card_replacement_uses_remounted_original_immediately(
     mounts.append(old_disk)
     assert replacement.destination(
         cfg, 101
-    ) == card_replacement.CardReplacementDestination(output, 'original_card_remounted')
+    ) == card_replacement.CardReplacementDestination(
+        output, 'original_card_remounted', old_disk
+    )

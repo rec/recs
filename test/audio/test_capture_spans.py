@@ -6,8 +6,9 @@ import pytest
 import soundfile
 from pytest_regressions.data_regression import DataRegressionFixture
 from ufor.encoding import Format
-from ufor.recording import AudioStream
+from ufor.recording import AudioSpan, AudioStream, GapReason
 from ufor.references import RecordSelector
+from ufor.time import TickRange
 
 from recs.audio.block import Block
 from recs.audio.channel_writer import ChannelWriter
@@ -19,9 +20,45 @@ from recs.edit.inputs import SourceSpec
 from recs.edit.materialized import materialize_source
 from recs.edit.record import resolve_input
 from recs.recording import session_record
-from recs.recording.capture_events import SourceFileEvents, capture_clock_id
+from recs.recording.capture_events import (
+    SourceFileEvents,
+    audio_timeline,
+    capture_clock_id,
+)
 from recs.recording.finalize import prepare_recording
 from recs.recording.recording_session import RecordingSession
+
+
+@pytest.mark.parametrize('clips', [5000, 10000])
+def test_fragmented_timeline_preserves_capture_over_discard_and_gaps(
+    clips: int,
+) -> None:
+    source = InputDevice(
+        {'name': 'Mic', 'default_samplerate': 48000, 'max_input_channels': 1}
+    )
+    writer = ChannelWriter(Cfg(), TimeSettings[int](), Track(source, '1'))
+    end = clips * 4
+    writer.timeline_frame = end
+    writer.observed_ranges = [TickRange(start=i, end=i + 3) for i in range(0, end, 4)]
+    spans = [AudioSpan(start=i, count=1, asset_start=i // 4) for i in range(0, end, 4)]
+    writer.file_spans = {Path('a.wav'): spans, Path('a.flac'): spans}
+    writer.discarded_spans = [
+        AudioSpan(start=i, count=2, asset_start=0) for i in range(0, end, 4)
+    ]
+    gaps = audio_timeline(writer).gaps
+    assert len(gaps) == 3 * clips
+    reasons = [
+        GapReason.short_capture,
+        GapReason.silence_suppressed,
+        GapReason.input_overflow,
+    ]
+    for index, gap in enumerate(gaps):
+        frame = index // 3 * 4 + index % 3 + 1
+        assert (gap.start, gap.end, gap.reason) == (
+            frame,
+            frame + 1,
+            reasons[index % 3],
+        )
 
 
 def test_finished_files_leave_live_updates_but_remain_in_the_recording(

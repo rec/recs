@@ -129,6 +129,10 @@ class MidiRecorder(Runnable):
                 self._new_writer(name, self.timestamp())
             self.writers[name].write(event)
         self.card_replace_backlog.clear()
+        for name in self.writers.keys() - self.ports.keys():
+            writer = self.writers.pop(name)
+            self.write_entry(writer.finish())
+            self.write_entry(writer.clock_entry())
         self._report_card_replace_drops()
 
     def _report_card_replace_drops(self) -> None:
@@ -222,7 +226,12 @@ class MidiRecorder(Runnable):
                         )
                 self.card_replace_backlog.append((name, event))
             elif (writer := self.writers.get(name)) is not None:
-                writer.write(event)
+                try:
+                    writer.write(event)
+                except OSError as error:
+                    self._record_write_error(name, error)
+                    self.warning(f'MIDI input {name}: lost one event on write: {error}')
+                    continue
             self.last_message_timestamp[name] = self.timestamp()
 
     def _discover(self, now: float) -> None:

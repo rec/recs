@@ -9,7 +9,7 @@ from ufor.interface import OutputSelection, ScoreReference
 from ufor.time import Rate, Timebase
 
 from recs.base.errors import RecsError
-from recs.edit import autocalibrate, calibration_schema, commands, session
+from recs.edit import autocalibrate, calibration_schema, commands, generation, session
 from recs.edit.graph import EditGraph, validate_graph
 from recs.edit.inputs import SourceSpec
 from recs.edit.materialized import (
@@ -179,7 +179,7 @@ def prepare_composition(
         operation = commands.command_operation(resolved_step.recipe)
         assert operation is not None
         if operation == CommandKind.autocalibrate:
-            selected = commands.select_tracks(
+            selected = generation.select_tracks(
                 current_tracks, resolved_step.step.channel
             )
             audio, selectors = _materialize_input_tracks(selected, memory, materializer)
@@ -476,11 +476,11 @@ def _stage_session(
     rendered: dict[str, MaterializedAudio],
     sample_rate: int,
 ) -> tuple[
-    dict[str, MaterializedAudio], MaterializedSession, list[commands.InputTrack]
+    dict[str, MaterializedAudio], MaterializedSession, list[generation.InputTrack]
 ]:
     memory: dict[str, MaterializedAudio] = {}
     tracks: list[MaterializedTrack] = []
-    inputs: list[commands.InputTrack] = []
+    inputs: list[generation.InputTrack] = []
     for track_name, audio in rendered.items():
         key = f'stage-{index:03d}:{track_name}'
         memory[key] = audio
@@ -494,7 +494,7 @@ def _stage_session(
         )
         label = f'edit:{track_name}'
         inputs.append(
-            commands.InputTrack(
+            generation.InputTrack(
                 label=label,
                 selectors=[label],
                 source=SourceSpec(
@@ -516,7 +516,7 @@ def _stage_session(
 
 
 def _materialize_input_tracks(
-    tracks: list[commands.InputTrack],
+    tracks: list[generation.InputTrack],
     memory: Mapping[str, MaterializedAudio],
     materializer: SourceMaterializer,
 ) -> tuple[dict[str, MaterializedAudio], list[str]]:

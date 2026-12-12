@@ -10,7 +10,7 @@ from ufor.streams import AudioType
 from ufor.time import Rate, Timebase
 
 from ..base.errors import RecsError
-from . import commands
+from . import commands, generation
 from .composition import CompositionEdit, resolve_composition
 from .inputs import SourceSpec
 from .resources import ResourcePlan, plan_edit
@@ -25,7 +25,7 @@ def plan_composition(
     resolved = resolve_composition(value, path.parent)
     plans: list[ResourcePlan] = []
     lines: list[str] = []
-    memory: dict[str, commands.InputTrack] = {}
+    memory: dict[str, generation.InputTrack] = {}
     unknown: list[str] = []
     analysis_source_bytes = 0
     for index, step in enumerate(resolved, 1):
@@ -44,7 +44,7 @@ def plan_composition(
                 'only the final edit may set format or subtype'
             )
         if commands.command_operation(step.recipe) == CommandKind.autocalibrate:
-            selected = commands.select_tracks(tracks, step.step.channel)
+            selected = generation.select_tracks(tracks, step.step.channel)
             analysis_source_bytes = sum(
                 t.frame_count * t.channels * 4 for t in selected
             )
@@ -125,7 +125,7 @@ def plan_composition(
             width = len(output.stream.channels)
             # Explicit output origins remain part of the source timeline.
             start = getattr(output.binding, 'start', None) or 0
-            track = commands.InputTrack(
+            track = generation.InputTrack(
                 label=f'edit:{output.name}',
                 selectors=[f'edit:{output.name}'],
                 source=SourceSpec(

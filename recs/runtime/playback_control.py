@@ -50,7 +50,14 @@ class PlaybackControl:
                 f'No session {request.session}; use -1 for the latest of '
                 f'{len(paths)} available session(s)'
             )
+        return self._play_at(request, paths, index)
+
+    def _play_at(
+        self, request: gui_protocol.PlaySession, paths: list[Path], index: int
+    ) -> gui_protocol.PlaybackState:
         score_path = paths[index]
+        if not score_path.is_file():
+            raise RecsError(f'Playback session no longer exists: {score_path}')
         score = read_recording(score_path)
         stream = select_stream(score, request.source, request.channel)
         output = (
@@ -72,11 +79,13 @@ class PlaybackControl:
         self.output_channel = _channel_text(output)
         self.resume_after_playback = not self.pause_recording().was_paused
         try:
+            results: SimpleQueue[str | None] = SimpleQueue()
+            self._results = results
             runner = PlaybackRunner(
                 timeline,
                 output,
-                lambda: self._results.put(None),
-                self._results.put,
+                lambda: results.put(None),
+                results.put,
             )
             runner.start()
         except (OSError, RuntimeError, RecsError):
@@ -91,26 +100,19 @@ class PlaybackControl:
         self.runner = runner
         return self._publish()
 
-    def stop(self) -> gui_protocol.PlaybackState:
-        if self.runner is not None:
-            if self.runner.stop() is False:
-                self.warning('Playback output did not stop before shutdown deadline')
-            self.poll()
-            self.runner = None
-            if self.resume_after_playback:
-                self.resume_after_playback = False
-                self.resume_recording()
-        return self._publish()
+    def stop(self, *, resume: bool = True) -> gui_protocol.PlaybackState:
+        if self.runner is None:
+            return self._publish()
+        if self.runner.stop() is False:
+            raise RecsError('Playback output did not stop before shutdown deadline')
+        if not resume:
+            self.resume_after_playback = False
+        return self._finished()
 
     def poll(self) -> None:
-        """Apply worker completion on the recorder thread, after output closure."""
-        try:
-            message = self._results.get_nowait()
-        except Empty:
-            return
-        if message is not None:
-            self.warning(f'Playback stopped: {message}')
-        self._finished()
+        """Apply completion only after the output worker has exited."""
+        if self.runner is not None and self.runner.closed:
+            self._finished()
 
     def pause(self) -> gui_protocol.PlaybackState:
         if self.runner is None:
@@ -136,14 +138,16 @@ class PlaybackControl:
         target = self.session_index + offset
         if not 0 <= target < len(self.session_paths):
             raise RecsError('Requested session is outside the available range')
-        return self.play(
+        return self._play_at(
             gui_protocol.PlaySession(
                 type='play_session',
                 session=target - len(self.session_paths),
                 source=self.source,
                 channel=self.channel,
                 output_channel=self.output_channel,
-            )
+            ),
+            self.session_paths,
+            target,
         )
 
     def state(self) -> gui_protocol.PlaybackState:
@@ -177,14 +181,18 @@ class PlaybackControl:
             raise RecsError(f'No completed sessions under {root}')
         return [path for _, path in sorted(sessions)]
 
-    def _finished(self) -> None:
-        if self.runner is not None:
-            self.runner.stop()
+    def _finished(self) -> gui_protocol.PlaybackState:
+        try:
+            message = self._results.get_nowait()
+        except Empty:
+            message = None
+        if message is not None:
+            self.warning(f'Playback stopped: {message}')
         self.runner = None
         if self.resume_after_playback:
             self.resume_after_playback = False
             self.resume_recording()
-        self._publish()
+        return self._publish()
 
     def _publish(self) -> gui_protocol.PlaybackState:
         state = self.state()

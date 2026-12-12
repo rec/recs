@@ -106,6 +106,7 @@ def test_musician_assignment_requires_one_musician_per_source() -> None:
     )
 
     assert removed.channels == [1]
+    assert control.track_names == {'Ext': {'2 + sara': 2}}
     assert control.channel_musicians == {'Ext': [other.assignment]}
     assert [record.type for record in control.records] == [
         'musician_assigned',
@@ -188,6 +189,16 @@ def test_people_profile_rename_updates_current_track_labels() -> None:
     assert control.devices.track_names == control.track_names
     assert control.state.track_names == control.track_names
 
+    recording_track_config.remove_musician(
+        control, gui_protocol.RemoveMusician(type='remove_musician', name='Tom A.')
+    )
+    assert (
+        control.devices.track_names
+        == control.state.track_names
+        == control.track_names
+        == {}
+    )
+
 
 def test_musician_assignment_names_a_complete_stereo_track() -> None:
     source = source_process(['1-2'])
@@ -205,6 +216,13 @@ def test_musician_assignment_names_a_complete_stereo_track() -> None:
     )
 
     assert control.track_names == {'Ext': {'1-2 + tom': 1}}
+    recording_track_config.remove_musician(
+        control,
+        gui_protocol.RemoveMusician(
+            type='remove_musician', name='tom', source='Ext', channels=[2]
+        ),
+    )
+    assert control.track_names == {}
 
 
 def test_musician_assignment_can_leave_or_replace_a_track_label() -> None:

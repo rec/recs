@@ -12,6 +12,16 @@ events:
   timestamp: <timestamp>
   track: 1-2
   type: track_started
+- frame_count: 48000
+  source: test/testdata/file_inputs/mono.wav
+  timestamp: <timestamp>
+  track: '1'
+  type: track_stopped
+- frame_count: 48000
+  source: test/testdata/file_inputs/stereo.wav
+  timestamp: <timestamp>
+  track: 1-2
+  type: track_stopped
 files:
 - bit_depth: 32
   channels: 1

@@ -131,7 +131,7 @@ class SourceControlApplier:
             recorder.writing_enabled = False
             recorder.update_transport.publish(
                 SourceUpdate(
-                    channels={},
+                    channels=recorder.final_size_updates(),
                     files=files,
                     file_end_frames=recorder.file_events.end_frames(
                         recorder.channel_writers
@@ -427,7 +427,7 @@ class SourceRecorder(Runnables):
         )
         self.update_transport.publish(
             SourceUpdate(
-                channels={},
+                channels=self.final_size_updates() if self.writing_enabled else {},
                 files=files,
                 frames=0,
                 source_name=self.source.key,
@@ -451,6 +451,17 @@ class SourceRecorder(Runnables):
             and self.input_stream.error is not None
         ):
             raise self.input_stream.error
+
+    def final_size_updates(self) -> dict[str, ChannelState]:
+        updates: dict[str, ChannelState] = {}
+        for writer in self.channel_writers:
+            if writer.created_files and writer.stopped:
+                size = writer.files_written.cached_total_size
+                updates[writer.track.name] = ChannelState(
+                    file_size=size - writer.reported_size, timestamp=writer.timestamp
+                )
+                writer.reported_size = size
+        return updates
 
     def input_loss_events(self) -> list[EventRecord]:
         return [
@@ -586,10 +597,16 @@ class SourceRecorder(Runnables):
     def _receive_update(self, u: BufferedUpdate) -> None:
         window_started = perf_counter()
         update = u.update
+        invalid = 0
+        if update.array.dtype.kind == 'f':
+            finite = np.isfinite(update.array)
+            invalid = finite.size - np.count_nonzero(finite)
+            if invalid:
+                update = update._replace(array=np.where(finite, update.array, 0))
         if Format.mp3 in self.cfg.audio.formats and update.array.dtype == np.float32:
             # mp3 and float32 crashes every time on my machine
-            update = Update(update.array.astype(np.float64), update.timestamp)
-            u = u._replace(update=update)
+            update = update._replace(array=update.array.astype(np.float64))
+        u = u._replace(update=update)
 
         end_timestamp = update.timestamp + len(update.array) / self.source.samplerate
         cb = {c: c.to_block(update.array) for c in self.channel_writers}
@@ -632,8 +649,9 @@ class SourceRecorder(Runnables):
         self.detection_seconds += perf_counter() - detection_started
         msgs: dict[str, ChannelState] = {}
         write_started = perf_counter()
+        pending = iter(cb.items())
         try:
-            for writer, block in cb.items():
+            for writer, block in pending:
                 forced = bool(set(writer.track.channels) & self.pending_active_channels)
                 msgs[writer.track.name] = writer.receive_update(
                     block,
@@ -641,10 +659,13 @@ class SourceRecorder(Runnables):
                     should_record[writer]
                     or band_should_record
                     or forced
+                    or bool(invalid)
                     or bool(update.status),
                     u.end_frame,
                 )
         except (OSError, SoundFileError) as error:
+            for writer, block in pending:
+                writer.retain_unwritten(block, u.start_frame, update.timestamp)
             self.control.suspend_after_write_error(error)
             return
         self.writing_seconds += perf_counter() - write_started
@@ -663,6 +684,11 @@ class SourceRecorder(Runnables):
             *(state.max_write_seconds for state in msgs.values()),
         )
         buffer_warnings = self.buffer.warnings(self.source.name, update.timestamp)
+        if invalid:
+            buffer_warnings.append(
+                f'Device {self.source.name}: replaced {invalid} non-finite '
+                f'samples with zero in frames [{u.start_frame}, {u.end_frame})'
+            )
         if waveform_warning is not None:
             buffer_warnings.append(waveform_warning)
         if update.status:

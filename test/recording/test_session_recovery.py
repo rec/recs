@@ -147,6 +147,24 @@ def test_recovery_refuses_interior_journal_corruption(interrupted: Path) -> None
     assert not plan.files
 
 
+def test_recovery_preserves_racing_empty_directory(
+    interrupted: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = session_recovery.inspect_recovery(interrupted)
+    publish = session_recovery.publish_directory
+    target = tmp_path / 'racing'
+
+    def race(staging: Path, destination: Path) -> None:
+        destination.mkdir()
+        publish(staging, destination)
+
+    monkeypatch.setattr(session_recovery, 'publish_directory', race)
+    with pytest.raises(RecsError, match='partial work retained'):
+        session_recovery.recover(plan, target)
+    assert list(target.iterdir()) == []
+    assert len(list(tmp_path.glob('.racing.recs-recovery-*/recording.toml'))) == 1
+
+
 def test_recovery_never_reuses_a_destination(interrupted: Path, tmp_path: Path) -> None:
     plan = session_recovery.inspect_recovery(interrupted)
     target = tmp_path / 'existing'

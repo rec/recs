@@ -1,23 +1,7 @@
-# 🎙 `recs`: The Universal Recorder 🎙
+# recs
 
-See [plans and ownership](plan/README.md) for implemented contracts, remaining
-proposals, and the boundaries between recs, uFor, and enge.
-
-recs continuously records audio, MIDI, OSC, and key events into sessions
-grouped by local calendar day. Audio can be recorded continuously or split
-around quiet passages.
-Finalizing a session produces a `recording.toml` indexing its media and native
-timelines. Its `session-record.jsonl` preserves capture lifecycle, source,
-configuration, disk, and control events.
-
-The recorder is designed to run unattended. It discovers selected audio and
-MIDI devices after startup, resumes when devices return, monitors free space,
-and can continue a session on another removable disk.
-
-## Tests
-
-`uv run pytest` uses four workers and keeps each test file in one worker. Run
-`uv run pytest -n 0` to reproduce a failure serially.
+Record audio, MIDI, OSC and key events in date-organized sessions.
+By default recs saves audio as FLAC, skips quiet passages and records MIDI inputs.
 
 ## Requirements And Installation
 
@@ -36,14 +20,30 @@ List available audio devices without starting a recording:
 recs --info
 ```
 
-## Recording
+## Your first recording
 
-Run recs with no arguments to record available audio inputs in the current
-directory, except any possible room mic that it mutes:
+Replace `xr18` with an input name from `recs --info`.
 
 ```console
-recs
+recs --include xr18 --output-directory recordings
 ```
+
+Play a signal, stop with Ctrl+C and find the session you just recorded.
+
+```console
+recs sessions recordings
+recs record check recordings/-default-/2026/09/07/20-15-15
+```
+
+Use the directory from your listing in the second command. A successful check
+exits with status 0. A freshly stopped session needs only its journal and media.
+Checking reads the media and compares hashes where the session has saved them.
+Run `recs session finalize PATH` to save hashes for future checks.
+
+### Input selection
+
+Running `recs` without options records available inputs in the current directory
+subject to the microphone mute setting.
 
 On a machine without a saved mic-mute choice, recs checks the audio devices
 available at startup. Devices with one or two input channels and no output
@@ -62,32 +62,19 @@ startup heuristic. Other differently named inputs continue recording. A saved
 name mutes every device reported under that name. If the saved name is absent
 at startup, recs warns because a renamed microphone would no longer be muted.
 
-By default, recs records audio as FLAC, records MIDI inputs, and omits quiet
-audio between files. A day directory contains one or more time-named session
-directories:
+### Recording location
+
+Each session has a time-named directory under the project and local date.
+For example, the command above can produce the following files.
 
 ```text
-2026/09/07/
-  20-15-15/
-    recording.toml
-    session-record.jsonl
-    audio/
-      1-2 + 20260907-201515.flac
-    midi/
-      Launchkey-20260907-201515.jsonl
-    osc/
-      X18.jsonl
+recordings/-default-/2026/09/07/20-15-15/
+  session-record.jsonl
+  audio/
+    1-2 + 20260907-201515.flac
+  midi/
+    Launchkey-20260907-201515.jsonl
 ```
-
-Select inputs and an output root with ordinary recording options:
-
-```console
-recs --include xr18 --output-directory /mnt/openloop/recs
-```
-
-The output directory is the root for sessions. recs computes each session
-directory below it; that computed path is not configuration and is not saved.
-An output-directory pattern may include time and source placeholders.
 
 Use `--record-everything` to keep audio files open through quiet passages.
 MIDI silence costs no storage and does not segment MIDI files. Configure OSC
@@ -97,6 +84,26 @@ Configuration values accept explicit units, for example
 `--quiet-before-start 250ms`, `--longest-file-time '2 h'`, and
 `--minimum-free-space 1GiB`. See
 [Configuration Units](doc/configuration-units.md).
+
+## OSC capture
+
+Pass a TOML file with `--osc-nodes`. A node can listen for UDP telemetry or send
+startup commands, periodic polls, and subscriptions. This example renews an X18
+feedback subscription without recording successful keepalive sends.
+
+```toml
+[[nodes]]
+name = "x18"
+host = "10.43.0.18"
+port = 10024
+
+[[nodes.subscriptions]]
+path = "/xremote"
+resubscribe_period = "10s"
+```
+
+Received packets retain their raw bytes, decoded values or errors, direction,
+endpoint, monotonic tick, and ordinal in the [session's event files](doc/session-directory.md#native-event-payloads).
 
 ## Recording Projects
 
@@ -193,45 +200,24 @@ recs control --daemon status
 recs control --instance -1 pause
 ```
 
-For remote backup coordination, `recs watch --listening` streams JSON lines with
-the combined `listening` state of all live instances. It subscribes to
-`listening_state` events, detects newly started instances, and reports `null`
-when the state cannot be determined. Silent hardware capture counts as listening;
-file playback inputs do not. Keep stdin open while consuming the stream: stdin
-EOF shuts down the bridge. The stream includes periodic state heartbeats.
+Use `recs control card-replace` before removing a recording disk. Windows
+requires a drive letter distinct from the home drive and a readable volume ID.
+See [card replacement](doc/recs_protocol.md#card-replacement) for the swap procedure.
 
-The complete local RPC and event interface, including live waveforms and the
-`new_session` command, is documented in [recs Protocol](doc/recs_protocol.md).
+For backup coordination, `recs watch --listening` streams the combined state
+of live instances as JSON lines. Keep stdin open until you want it to exit.
+See the [protocol](doc/recs_protocol.md) for event names and fields.
 
 ## Sessions And Editing
 
-By default, shutdown finishes the capture journal and closes the files without
-writing `recording.toml`, hashing files, or inspecting their headers and sizes.
-The setting `finalize_on_shutdown` defaults to false. Use
-`--finalize-on-shutdown` to perform full finalization automatically instead.
-Necessary capture writes, flushes, and closes still take place.
-
-Finalize a stopped session whenever convenient:
+Browsing, playback and editing use `recording.toml` when present and
+`session-record.jsonl` otherwise. By default, stopping closes the journal
+and media. Use `--finalize-on-shutdown` or run the following command later
+to check media and write the index with hashes.
 
 ```console
 recs session finalize /path/to/session
 ```
-
-Browsing, playback, and editing work directly from a capture journal without
-finalization. When an index exists, its saved description is used instead.
-Browsing reads metadata; playback and editing read selected audio without a
-whole-file hashing pass. Saving an edit writes an index with unmeasured hashes.
-
-Finalization hashes files, measures sizes, checks audio headers and event
-contents, and writes or updates `recording.toml`. Explicit checking and export
-perform their own verification. A cleanly closed journal without an index is a
-completed recording. Repeating finalization refreshes measured facts in an
-existing index while preserving its stream description.
-
-The bare `recs` command starts capture. `recs sessions ROOT` lists recordings;
-`recs session COMMAND` operates on one session. `recs record check PATH` validates
-a recording document and its media; it does not start recording. The old implicit
-`recs session PATH` listing shorthand is not supported.
 
 `control pause` closes the current recording so you can unmount its disk.
 After mounting the replacement, `control resume` starts a new session.
@@ -248,8 +234,6 @@ recorder:
 ```console
 recs sessions /path/to/recordings
 recs session show /path/to/session
-recs session quality /path/to/session
-recs session quality /path/to/session --analyze-audio --json
 recs record check /path/to/session/recording.toml
 recs explain /path/to/session/session-record.jsonl
 recs session export /path/to/session/recording.toml /path/to/export
@@ -286,76 +270,52 @@ Use `--asset-policy /path/to/assets.toml` to acquire volume, HTTPS, or Git
 assets under the same policy format as `recs edit`. Export copies them into
 `assets/` beside each score and rewrites their locations to relative files.
 Without a policy, export accepts only session-relative assets. Resume requires
-unchanged source documents and access to any asset not completed in staging.
+unchanged source documents and access to the source assets.
 It rechecks completed staged files before reuse and restarts partial
 files from the beginning. A changed document, corrupt completed copy, or existing
-destination is refused. No originals or partial directories are deleted.
+export destination is refused. No originals or partial directories are deleted.
 `export-progress.json` lists files copied in this attempt, previously completed
 files verified for reuse, remaining files, and failed files. The terminal reports
 these counts on success or the failed item on interruption. If a disconnected or
-full disk prevents saving progress, resume uses the last successfully saved report.
+full disk prevents saving progress, resume uses the last saved report. Large
+exports save progress in batches, so an abrupt interruption may repeat some copies.
 This is a local, single-worker copy; do not run concurrent resumes on one staging
 directory. Moving the final directory does not depend on the original paths in
 the progress report.
 
-`session quality --no-timeline` reports source-local captured durations, explicit
-gaps, unfinished files, unresolved placement, and journal diagnostics. It does
-not follow continuation documents or hash media. Intentional silence suppression
-and discarded short captures are informational; known loss and incomplete
-evidence are warnings. Unreadable documents, journals, or analyzed audio produce
-errors and exit status 1. Advisories and warnings alone do not fail the command.
+### Recording quality
 
-The fragment-level report selected by `--analyze-audio` reads blocks of at most
-48,000 frames. By default it measures the first 60 seconds of each fragment and retains up to 100
-near-full-scale runs per channel. Configure these limits with
-`--analysis.max-seconds` and `--analysis.max-runs`; omitted frames/runs are reported.
-`--analysis.near-full-scale-dbfs` defaults to −0.1 dBFS. These advisories do not
-prove clipping, and quiet channels receive measured peak/RMS levels, not a
-“bad microphone” verdict. Peak/RMS use normalized linear amplitude, with 1 as
-full scale. Run ranges are half-open and clipped to the analyzed range.
-Unmapped audio retains asset offsets without invented source positions. The
-report never changes the recording; use `record check` for full media integrity.
-
-For each stereo fragment, the audio report includes left and right active-window
-counts and the median, 10th, and 90th percentiles of signed correlation. It uses
-the same blocks of up to 48,000 frames as the audio scan and skips blocks shorter
-than 2,048 frames. A channel counts as active at or above −60 dBFS RMS after DC
-removal. Correlation uses only windows where both channels are active. If there
-are no such windows, the correlation fields are `null`.
+Choose one report for the session.
 
 ```console
-recs session quality /path/to/session --analyze-audio --analysis.coherence --json
-```
-
-The optional coherence spectrum uses overlapping 2,048-frame Hann windows from
-blocks where both channels are active. Each array index multiplied by
-`bin_width_hz` gives its frequency. Values range from 0 to 1, with `null` for
-frequency bins more than 60 dB below either channel's peak spectral power. Low
-correlation is a reason to audition a pair. It can occur with independent mono
-feeds or with intentional stereo, such as a hard-panned mix.
-
-For a long session, scan its full duration and write an interactive local report:
-
-```console
+# Full stereo timeline, about 100 lines
+recs session quality /path/to/session
+# Metadata, gaps and unfinished files
+recs session quality /path/to/session --no-timeline
+# Fragment levels and correlation
+recs session quality /path/to/session --analyze-audio --json
+# Interactive timeline with all markers and detected changes
 recs session quality /path/to/session --html > timeline.html
 ```
 
-By default the command scans the full stereo timeline and prints up to 100 lines
-of markers, sustained stereo changes, and coverage. With `--html`, stdout holds
-only the HTML report. It has one lane per stereo pair, separate panels for capture
-clocks, and toggles for saved markers and detected changes. Select an entry to
-zoom to it, or use the zoom and position controls and hover for RMS and
-correlation. Missing audio and intentionally suppressed silence have distinct
-patterns. The horizontal axis follows captured frames, so it excludes unknown
-lost duration. Markers without positioning evidence appear in a separate list.
+Open `timeline.html` in a browser. Select a marker or change to zoom in.
+Hover over a lane to inspect levels and correlation. Each panel uses a separate
+capture clock. Unknown lost time is excluded. The patterns distinguish missing
+audio from suppressed silence. Use `--json` on the default report for all windows.
 
-Use `--json` for the underlying window data. To include a coherence
-spectrum in JSON or HTML, add `--spectrum STREAM START_FRAME END_FRAME` using a
-stereo stream name and frame positions on its capture clock. The report treats
-weak correlation as evidence to audition a passage. Different players can reuse
-a pair without creating a detectable change.
+Low correlation can indicate independent mono feeds or intentional stereo
+such as a hard-panned mix. Audition each interval before splitting a pair.
+People may reuse the same channels during a long session.
 
-Search the session library without decoding media:
+Fragment analysis measures the first 60 seconds per fragment by default.
+Use `--analysis.max-seconds` to change this or add `--analysis.coherence`
+for a spectrum. For a selected timeline interval, add
+`--spectrum STREAM START_FRAME END_FRAME` to HTML or JSON output.
+Warnings alone do not fail a report. Use `recs record check PATH` for media verification.
+
+### Finding sessions
+
+Search the session librarySearch the session library without decoding media:
 
 ```console
 recs sessions /path/to/recordings --source x18 --marker solo --media audio --limit 20
@@ -369,8 +329,7 @@ marker text includes journal labels and pressed keys. `--warning ""` matches any
 warning. Dates use the capture timestamp's recorded calendar date, not the file
 modification time or a conversion to another timezone. `--since` is inclusive,
 `--before` exclusive; unknown dates do not match date filters. `--incomplete`
-includes open documents and unresolved audio placement. Captures without a
-`recording.toml` remain outside this document-based library.
+includes open documents and unresolved audio placement. Search includes journal-only sessions.
 
 Results include matching reasons and use deterministic path order. The default
 limit is 100; additional matches and unreadable documents are reported to stderr,
@@ -474,6 +433,10 @@ volume_id = "e44a2ec7-54d2-4b35-88e4-582d978c4e44"
 root = "/Volumes/Field Recordings"
 ```
 
+To require existing cached copies, set `offline = true` above `[capacity]`.
+Supply a hash and byte length for each cached asset. This also lets you use
+a configured volume ID while its disk is disconnected.
+
 Each volume root must be a mount whose measured UUID matches the policy ID.
 For remote Git acquisition, add `git_transport_repository` pointing to an
 existing bare repository on storage with a hard quota. Without that setting,
@@ -526,19 +489,5 @@ SFZ import/export and sample inspection belong to
 - [recs Protocol](doc/recs_protocol.md)
 - [Configuration Units](doc/configuration-units.md)
 - [Sample Instrument Scores](https://github.com/rec/ufor/blob/main/doc/instrument-format.md)
-
-Current unfinished design work is kept under `plan/`. Historical reviews and
-completed plans are deliberately not retained as product documentation.
-
-Profile real or synthetic audio devices with Python 3.15 using `--profile` or
-`--profile-fake=18:10`. See [command-line profiling](doc/profiling.md).
-
-Finite-asset policy files may set `offline = true` to require already verified
-cached bytes for every selected asset. This mode never fetches a missing URL or
-Git object and still checks host authority. Identities must include both hash
-and byte length; an explicitly configured volume ID can be used while its disk
-is disconnected. With a resolver policy, session export preflights the complete
-asset set and holds its verified streams until publication. Every export also
-writes `asset-manifest.toml` and verifies its members before publishing the new
-directory. Existing destinations and the interrupted-export resume protocol
-retain their previous behavior.
+- [Contributor guide](CONTRIBUTING.md)
+- [Command-line profiling](doc/profiling.md)

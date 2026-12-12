@@ -61,6 +61,7 @@ class Finding(BaseModel, frozen=True):
     clock: str
     start: int
     changes: list[Change]
+    priority: float
 
 
 class PositionedMarker(BaseModel, frozen=True):
@@ -84,7 +85,6 @@ class TimelineReport(BaseModel, frozen=True):
     markers: list[PositionedMarker]
     unpositioned: list[Marker]
     findings: list[Finding]
-    omitted_findings: int
     errors: list[str]
     coherence: IntervalSpectrum | None = None
 
@@ -132,7 +132,7 @@ def inspect_timeline(
                 windows=windows,
                 gaps=[
                     TimelineGap(start=g.start, end=g.end, reason=g.reason)
-                    for g in stream.gaps
+                    for g in sorted(stream.gaps, key=lambda g: g.start)
                 ],
                 discontinuities=[d.frame for d in stream.discontinuities],
                 unmapped_frames=sum(f.count for f in stream.unmapped_fragments),
@@ -191,16 +191,12 @@ def inspect_timeline(
     except (OSError, ValueError, RecsError) as error:
         errors.append(f'Markers: {error}')
 
-    grouped = _group_findings(lanes, rates)
-    marker_count = len(markers) + len(unpositioned)
-    selected = grouped[: max(0, _REPORT_ROWS - marker_count)]
     return TimelineReport(
         path=str(path),
         lanes=lanes,
         markers=markers,
         unpositioned=unpositioned,
-        findings=sorted(selected, key=lambda f: (f.clock, f.start)),
-        omitted_findings=len(grouped) - len(selected),
+        findings=_group_findings(lanes, rates),
         errors=errors,
         coherence=selection,
     )
@@ -220,11 +216,14 @@ def timeline_text(report: TimelineReport) -> str:
                 f'Marker {marker.number}  {_one_line(marker.label)}',
             )
         )
-    for finding in report.findings:
+    budget = max(0, _REPORT_ROWS - len(saved) - len(report.unpositioned))
+    selected = sorted(report.findings, key=lambda f: -f.priority)[:budget]
+    for finding in selected:
         rate = rates[finding.clock]
         details = ', '.join(
             f'{_one_line(lanes[c.lane].label)} {c.state}'
             f'{"" if c.correlation is None else f" {c.correlation:+.2f}"}'
+            f'{"" if c.start == finding.start else f" from {_elapsed(c.start / rate)}"}'
             f' until {_elapsed(c.end / rate)}'
             for c in finding.changes[:2]
         )
@@ -273,7 +272,8 @@ def timeline_text(report: TimelineReport) -> str:
     lines.append(
         f'{len(lanes)} pairs, {measured:.1f} pair-seconds analyzed, '
         f'{missing:.1f} missing or unmeasured, {unmapped:.1f} unmapped. '
-        f'Omitted {report.omitted_findings} findings and {omitted_markers} markers. '
+        f'Omitted {len(report.findings) - len(selected)} findings and '
+        f'{omitted_markers} markers. '
         f'{len(report.errors)} errors.'
     )
     if report.errors:
@@ -367,19 +367,22 @@ def _group_findings(lanes: list[Lane], rates: dict[str, float]) -> list[Finding]
         for a in lanes
         for start, score, change in _lane_changes(a)
     )
-    groups: list[tuple[float, Finding]] = []
+    groups: list[Finding] = []
     for clock, start, negative_score, _, change in changes:
         score = -negative_score
         if (
             groups
-            and (previous := groups[-1][1]).clock == clock
+            and (previous := groups[-1]).clock == clock
             and start - previous.start <= 2 * rates[clock]
         ):
             previous.changes.append(change)
-            groups[-1] = (max(score, groups[-1][0]), previous)
+            if score > previous.priority:
+                groups[-1] = previous.model_copy(update={'priority': score})
         else:
-            groups.append((score, Finding(clock=clock, start=start, changes=[change])))
-    return [f for _, f in sorted(groups, key=lambda g: (-g[0], g[1].clock, g[1].start))]
+            groups.append(
+                Finding(clock=clock, start=start, changes=[change], priority=score)
+            )
+    return groups
 
 
 def _lane_changes(lane: Lane) -> Iterator[tuple[int, float, Change]]:

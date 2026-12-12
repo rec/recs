@@ -2,6 +2,7 @@ import os
 import shutil
 import tempfile
 from contextlib import ExitStack
+from math import ceil
 from pathlib import Path
 from typing import Annotated
 
@@ -167,8 +168,17 @@ def _export(
     progress = ExportProgress(
         source_records=fingerprints,
         destination=destination,
-        remaining=sorted(assets),
     )
+    remaining = dict.fromkeys(assets)
+    # Bound progress I/O to at most 100 periodic snapshots plus start and failure.
+    stride = max(1, ceil(len(assets) / 100))
+
+    def checkpoint() -> None:
+        progress.remaining[:] = remaining
+        write_text_atomically(
+            temporary / 'export-progress.json', progress.model_dump_json(indent=2)
+        )
+
     file_count = total_bytes = 0
     current = ''
     try:
@@ -181,10 +191,8 @@ def _export(
             if not content_matches(asset_content(actual), asset_content(asset)):
                 raise RecsError(f'Completed staged asset differs: {relative}')
             progress.verified.append(relative)
-            progress.remaining.remove(relative)
-        write_text_atomically(
-            temporary / 'export-progress.json', progress.model_dump_json(indent=2)
-        )
+            del remaining[relative]
+        checkpoint()
         for path, document in records:
             output = temporary / targets[path]
             output.parent.mkdir(parents=True, exist_ok=True)
@@ -202,18 +210,21 @@ def _export(
                         source.seek(0)
                         with target.open('wb') as destination_file:
                             shutil.copyfileobj(source, destination_file)
-                actual = sealed_asset(target, output.parent, asset.name, asset.encoding)
-                if not content_matches(asset_content(actual), asset_content(asset)):
-                    raise RecsError(f'Exported asset differs: {relative_path}')
-                if current not in completed:
-                    progress.copied.append(current)
-                    progress.remaining.remove(current)
-                    write_text_atomically(
-                        temporary / 'export-progress.json',
-                        progress.model_dump_json(indent=2),
+                    actual = sealed_asset(
+                        target, output.parent, asset.name, asset.encoding
                     )
+                    if not content_matches(asset_content(actual), asset_content(asset)):
+                        raise RecsError(f'Exported asset differs: {relative_path}')
+                    progress.copied.append(current)
+                    del remaining[current]
+                    if not remaining or len(progress.copied) % stride == 0:
+                        checkpoint()
                 file_count += 1
-                total_bytes += asset_content(actual).byte_length or 0
+                total_bytes += (
+                    prepared.identities[current].length
+                    if prepared is not None
+                    else asset_content(asset).byte_length or 0
+                )
             body = document.body
             links = body.continued_at + (
                 [body.continued_from] if body.continued_from else []
@@ -250,13 +261,6 @@ def _export(
                 }
             )
             output.write_text(score_toml(exported))
-        for relative, (_, asset) in assets.items():
-            current = relative
-            actual = sealed_asset(
-                temporary / relative, temporary, asset.name, asset.encoding
-            )
-            if not content_matches(asset_content(actual), asset_content(asset)):
-                raise RecsError(f'Exported asset differs: {relative}')
         current = ''
         for path, _ in records:
             document_asset = sealed_asset(path, path.parent, 'document', 'toml')
@@ -315,16 +319,13 @@ def _export(
         # The previous atomic report remains usable for explicit resume.
         if not completed or len(progress.verified) == len(completed):
             try:
-                write_text_atomically(
-                    temporary / 'export-progress.json',
-                    progress.model_dump_json(indent=2),
-                )
+                checkpoint()
             except OSError:
                 pass
         raise RecsError(
             f'Export not published; staging retained at {temporary}. '
             f'Copied {len(progress.copied)}, verified {len(progress.verified)}, '
-            f'remaining {len(progress.remaining)}, '
+            f'remaining {len(remaining)}, '
             f'failed {current or "publication"}: {error}'
         ) from error
     return destination

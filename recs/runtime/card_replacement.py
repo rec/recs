@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from ..recording import recording_paths, session_record
 class CardReplacementDestination:
     output_directory: Path
     reason: str
+    disk: recording_paths.MountedDisk
 
 
 class CardReplacement:
@@ -81,16 +83,17 @@ class CardReplacement:
         self,
         cfg: Cfg,
         timestamp: float,
-        replacement_uuids: set[str] | None = None,
+        eligible: Callable[[Path], bool] | None = None,
     ) -> CardReplacementDestination | None:
         if not self.active or timestamp < self.next_poll:
             return None
         self.next_poll = timestamp + cfg.recording.card_replace_poll_seconds
         assert self.old_mount is not None
-        for disk in recording_paths.mounted_disks_with_uuid():
+        mounts = recording_paths.mounted_disks_with_uuid()
+        for disk in mounts:
             if (
                 disk.uuid != self.old_mount.uuid
-                and (replacement_uuids is None or disk.uuid in replacement_uuids)
+                and (eligible is None or eligible(disk.path))
             ) or (disk.uuid == self.old_mount.uuid and self.use_old_mount_immediately):
                 self.active = False
                 return CardReplacementDestination(
@@ -100,13 +103,14 @@ class CardReplacement:
                         if disk.uuid == self.old_mount.uuid
                         else 'replacement_card_available'
                     ),
+                    disk,
                 )
         if timestamp < self.deadline:
             return None
-        for disk in recording_paths.mounted_disks_with_uuid():
+        for disk in mounts:
             if disk.uuid == self.old_mount.uuid:
                 self.active = False
                 return CardReplacementDestination(
-                    disk.path / self.output_relative, 'replacement_timeout'
+                    disk.path / self.output_relative, 'replacement_timeout', disk
                 )
         return None

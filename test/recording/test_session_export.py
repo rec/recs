@@ -311,6 +311,24 @@ def _record(
     return finalize_recording(writer.path)
 
 
+def test_final_verification_catches_late_corruption(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    record = _record(tmp_path / 'original', 0, None, None)
+    verify = session_export.verify_package
+
+    def corrupt_then_verify(
+        root: Path, manifest: session_export.PackageManifest
+    ) -> None:
+        (root / 'take.wav').write_bytes(b'changed after copy')
+        verify(root, manifest)
+
+    monkeypatch.setattr(session_export, 'verify_package', corrupt_then_verify)
+    with pytest.raises(RecsError, match='staging retained'):
+        session_export.export(record, tmp_path / 'export')
+    assert not (tmp_path / 'export').exists()
+
+
 def test_export_writes_verifiable_asset_manifest(tmp_path: Path) -> None:
     from reccy.runtime.asset_sets import PackageManifest, verify_package
 

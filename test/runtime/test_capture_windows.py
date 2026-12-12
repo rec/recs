@@ -20,6 +20,27 @@ from recs.runtime.source_recorder import SourceRecorder
 from recs.runtime.source_transport import SourceUpdateSender
 
 
+def test_mp3_conversion_preserves_status_on_silent_input(tmp_path: Path) -> None:
+    recorder = make_consumer(
+        tmp_path, Cfg(formats=['wav', 'mp3'], output_directory=str(tmp_path))
+    )
+    samples = np.zeros((96000, 1), dtype=np.float32)
+    recorder.consume_audio(
+        [BufferedUpdate(Update(samples, 0.0, 'input overflow'), 0, len(samples))]
+    )
+    recorder.flush_pending_audio()
+    writer = recorder.channel_writers[0]
+    writer.stop()
+    assert any(p.suffix == '.wav' for p in writer.files_written)
+    sender = recorder.update_transport
+    assert any(
+        'input overflow' in w
+        for m in [*sender.events, sender.message]
+        if m
+        for w in m.buffer_warnings or []
+    )
+
+
 class QuietControl:
     def __init__(self, interrupt: bool = False) -> None:
         self.interrupt = interrupt
@@ -31,9 +52,9 @@ class QuietControl:
         return False
 
 
-def make_consumer(directory: Path, cfg: Cfg) -> SourceRecorder:
+def make_consumer(directory: Path, cfg: Cfg, channels: int = 1) -> SourceRecorder:
     source = InputDevice(
-        {'name': 'Mic', 'default_samplerate': 48_000, 'max_input_channels': 1}
+        {'name': 'Mic', 'default_samplerate': 48_000, 'max_input_channels': channels}
     )
     source.input_stream = lambda sdtype, update_callback: Runnable()
     return SourceRecorder(
@@ -41,7 +62,7 @@ def make_consumer(directory: Path, cfg: Cfg) -> SourceRecorder:
         QuietControl(),
         directory,
         Event(),
-        [Track(source, '1')],
+        [Track(source, str(i)) for i in range(1, channels + 1)],
         SourceUpdateSender(QuietControl()),
     )
 
@@ -327,18 +348,19 @@ def test_write_failure_keeps_unprocessed_windows_for_recovery(
         flush_time=0,
         flush_overlap_time=1.05,
     )
-    recorder = make_consumer(tmp_path / 'old', cfg)
+    recorder = make_consumer(tmp_path / 'old', cfg, 3)
     samples = (
         np.sin(np.arange(144_000) * (2 * np.pi * 220 / 48_000))
         .astype(np.float32)
         .reshape(-1, 1)
     )
+    samples = samples * np.array([1, 0.5, 0.25], dtype=np.float32)
     original_write = soundfile.SoundFile.write
     calls = [0]
 
     def write(audio: soundfile.SoundFile, data: np.ndarray) -> None:
         calls[0] += 1
-        if calls[0] == 21:
+        if calls[0] == 20 * 3 + 2:
             raise OSError('card disconnected')
         original_write(audio, data)
 
@@ -349,10 +371,53 @@ def test_write_failure_keeps_unprocessed_windows_for_recovery(
     recorder.control.set_writing_enabled(True, recovery_failover=True)
     recorder.consume_audio([])
     recorder.flush_pending_audio()
+    assert recorder.writing_enabled
+    for index, writer in enumerate(recorder.channel_writers):
+        writer.stop()
+        assert len(writer.files_written) == 1
+        actual, rate = soundfile.read(writer.files_written[0], dtype='float32')
+        assert rate == 48_000
+        np.testing.assert_array_equal(actual, samples[:, index])
+
+
+def test_nonfinite_samples_preserve_other_audio_and_meter(tmp_path: Path) -> None:
+    cfg = Cfg(formats=['wav'], subtype='float', output_directory=str(tmp_path))
+    recorder = make_consumer(tmp_path, cfg)
+    samples = np.tile(np.array([0.25, -0.25], dtype=np.float32), 48_000).reshape(-1, 1)
+    samples[0, 0] = np.nan
+    samples[1, 0] = np.inf
+    recorder.consume_audio([BufferedUpdate(Update(samples, 0.0), 0, len(samples))])
+    recorder.flush_pending_audio()
     writer = recorder.channel_writers[0]
     writer.stop()
-    assert recorder.writing_enabled
-    assert len(writer.files_written) == 1
     actual, rate = soundfile.read(writer.files_written[0], dtype='float32')
     assert rate == 48_000
-    np.testing.assert_array_equal(actual, samples[:, 0])
+    assert not actual[:2].any()
+    np.testing.assert_array_equal(actual[2:], samples[2:, 0])
+    sender = recorder.update_transport
+    messages = [*sender.events, sender.message]
+    assert any(
+        '2 non-finite' in w for m in messages if m for w in m.buffer_warnings or []
+    )
+    assert messages[-1].channels['1'].volume == [0.25]
+
+
+def test_simultaneous_encodings_report_final_disk_size(tmp_path: Path) -> None:
+    cfg = Cfg(
+        formats=['wav', 'flac'], record_everything=True, output_directory=str(tmp_path)
+    )
+    recorder = make_consumer(tmp_path, cfg)
+    samples = np.arange(48_000, dtype=np.int16).reshape(-1, 1)
+    recorder.consume_audio([BufferedUpdate(Update(samples, 0.0), 0, len(samples))])
+    recorder.control.set_writing_enabled(False)
+    writer = recorder.channel_writers[0]
+    assert len(writer.files_written) == 2
+    expected = sum(p.stat().st_size for p in writer.files_written)
+    assert (
+        sum(
+            m.channels['1'].file_size
+            for m in recorder.update_transport.events
+            if m.channels
+        )
+        == expected
+    )

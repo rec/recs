@@ -26,7 +26,7 @@ class DiskSpaceController:
         cfg_changed: Callable[[Cfg], None],
         receive_pending_updates: Callable[[], None],
         start_record: Callable[[], None],
-        finish_record: Callable[[], None],
+        finish_record: Callable[[], object],
         record_path: Callable[[], Path],
         session_start_time: Callable[[], float],
         refresh_recording_disk: Callable[[], None],

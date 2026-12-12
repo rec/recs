@@ -84,6 +84,8 @@ def test_marker_numbers_disambiguate_repeated_labels(
     record: Path, data_regression: DataRegressionFixture
 ) -> None:
     values = markers.read_markers(record, read_recording(record))
+    journal = record.parent / 'session-record.jsonl'
+    assert markers.read_markers(journal, read_recording(journal)) == values
     data_regression.check({'markers': [m.model_dump(mode='json') for m in values]})
     plan, edit = marker_extract.plan_extraction(
         marker_extract.ExtractCli(

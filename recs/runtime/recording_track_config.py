@@ -196,14 +196,14 @@ def delete_musician(
 ) -> gui_protocol.MusicianRemoved:
     if request.name not in control.musicians:
         raise RecsError(f'Unknown musician: {request.name}')
-    del control.musicians[request.name]
     removed = [
         source
         for source, assignments in control.channel_musicians.items()
         if any(a.musician == request.name for a in assignments)
     ]
     for source in removed:
-        remove_assignment(control.channel_musicians, source, request.name, [])
+        _unassign(control, source, request.name, [])
+    del control.musicians[request.name]
     control.write_entry(
         EventRecord(
             timestamp=timestamp_to_json(times.timestamp()),
@@ -332,7 +332,7 @@ def remove_musician(
         if not sources:
             raise RecsError(f'Musician {request.name} has no channel assignments')
         for source in sources:
-            remove_assignment(control.channel_musicians, source, request.name, [])
+            _unassign(control, source, request.name, [])
             _record_musician_removal(control, request.name, source, [])
         save_settings(control)
         return gui_protocol.MusicianAssignmentRemoved(
@@ -349,18 +349,7 @@ def remove_musician(
         raise RecsError(
             f'Musician {request.name} is not assigned to all requested channels'
         )
-    if any(
-        a.musician == request.name
-        and a.instrument is not None
-        and any(c in channels for c in a.channels)
-        for a in control.channel_musicians.get(request.source, [])
-    ):
-        control.track_names = updated_track_names(
-            control, request.source, [gui_protocol.ChannelTrack(channels=channels)]
-        )
-        control.devices.set_track_names(control.track_names)
-        control.state.set_track_names(control.track_names)
-    remove_assignment(control.channel_musicians, request.source, request.name, channels)
+    _unassign(control, request.source, request.name, channels)
     _record_musician_removal(control, request.name, request.source, channels)
     save_settings(control)
     return gui_protocol.MusicianAssignmentRemoved(
@@ -540,14 +529,16 @@ def save_settings(control: 'RecordingControl', *, required: bool = False) -> Non
                 channel_musicians=control.channel_musicians,
             )
         except RecsError as e:
-            if required:
-                raise
             control.write_entry(
                 WarningRecord(
                     timestamp=timestamp_to_json(times.timestamp()),
                     message=str(e),
                 )
             )
+            if required:
+                raise RecsError(
+                    f'Musician change applied live but not saved: {e}'
+                ) from e
 
 
 def _validate_musician_edit(request: gui_protocol.EditMusician) -> None:
@@ -558,6 +549,40 @@ def _validate_musician_edit(request: gui_protocol.EditMusician) -> None:
     ):
         if clear and getattr(request, field) is not None:
             raise RecsError(f'Cannot set and clear {field}')
+
+
+def _unassign(
+    control: 'RecordingControl', source: str, name: str, channels: list[int]
+) -> None:
+    labels = control.track_names.get(source, {})
+    generated: set[tuple[str, int]] = set()
+    for assignment in control.channel_musicians.get(source, []):
+        if assignment.musician != name:
+            continue
+        assigned = set(assignment.channels)
+        removed = assigned.intersection(channels) if channels else assigned
+        if not removed:
+            continue
+        if assignment.instrument is not None:
+            label = musician_track_label(
+                control.musicians[name], assignment.channels, assignment.instrument
+            )
+            generated.add((label, assignment.channels[0]))
+        elif assignment.track_name is True:
+            for c in removed:
+                generated.add((f'{c} + {name}', c))
+                for first in (c - 1, c):
+                    if {first, first + 1} <= assigned:
+                        generated.add((f'{first}-{first + 1} + {name}', first))
+    if generated.intersection(labels.items()):
+        names = dict(control.track_names)
+        names[source] = {k: v for k, v in labels.items() if (k, v) not in generated}
+        if not names[source]:
+            del names[source]
+        control.track_names = names
+        control.devices.set_track_names(names)
+        control.state.set_track_names(names)
+    remove_assignment(control.channel_musicians, source, name, channels)
 
 
 def _record_musician_removal(

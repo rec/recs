@@ -20,34 +20,5 @@ opens the next segment. See the [session directory](session-directory.md) and
 recovery behavior. On shutdown, the recorder drains capture while it makes
 progress and escalates after the configured stall timeout.
 
-## Where to look in the source
-
-| Area | Package |
-| --- | --- |
-| Parent, source children, capture buffering, disk policy | `recs/runtime` |
-| Journal, media references, finalization, recovery, export | `recs/recording` |
-| Track writing, audio processing, playback | `recs/audio` |
-| Configuration and device options | `recs/cfg` |
-| Public RPC and private GUI transport | `recs/daemon` |
-| Presentation and keyboard input | `recs/ui` |
-| Offline arrangement preparation and rendering | `recs/edit` |
-
-## OSC capture
-
-Pass a TOML file with `--osc-nodes`. A node can listen for UDP telemetry or send
-startup commands, periodic polls, and subscriptions. This example renews an X18
-feedback subscription without recording successful keepalive sends.
-
-```toml
-[[nodes]]
-name = "x18"
-host = "10.43.0.18"
-port = 10024
-
-[[nodes.subscriptions]]
-path = "/xremote"
-resubscribe_period = "10s"
-```
-
-Received packets retain their raw bytes, decoded values or errors, direction,
-endpoint, monotonic tick, and ordinal in the [session's event files](session-directory.md#native-event-payloads).
+See the [contributor guide](../CONTRIBUTING.md) for tests and source locations.
+For OSC setup, see [OSC capture](../README.md#osc-capture).

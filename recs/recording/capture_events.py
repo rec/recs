@@ -142,23 +142,31 @@ def audio_timeline(
     observed = writer.observed_ranges
     captured = [s for v in writer.file_spans.values() for s in v]
     discarded = writer.discarded_spans
-    boundaries = sorted(
-        {
-            *(p for r in observed for p in (r.start, r.end)),
-            *(p for s in captured for p in (s.start, s.start + s.count)),
-            *(p for s in discarded for p in (s.start, s.start + s.count)),
-        }
-    )
+    changes: dict[int, list[int]] = {writer.timeline_frame: [0, 0, 0]}
+
+    def mark(start: int, end: int, group: int) -> None:
+        changes.setdefault(start, [0, 0, 0])[group] += 1
+        changes.setdefault(end, [0, 0, 0])[group] -= 1
+
+    for interval in observed:
+        mark(interval.start, interval.end, 0)
+    for span in captured:
+        mark(span.start, span.start + span.count, 1)
+    for span in discarded:
+        mark(span.start, span.start + span.count, 2)
+
     gaps: list[Gap] = []
+    boundaries = sorted(changes)
+    seen = written = dropped = 0
     for start, end in zip(boundaries, boundaries[1:], strict=False):
-        if any(s.start <= start < s.start + s.count for s in captured):
+        observation, capture, discard = changes[start]
+        seen += observation
+        written += capture
+        dropped += discard
+        if written:
             continue
-        reason = (
-            GapReason.silence_suppressed
-            if any(r.start <= start < r.end for r in observed)
-            else GapReason.input_overflow
-        )
-        if any(s.start <= start < s.start + s.count for s in discarded):
+        reason = GapReason.silence_suppressed if seen else GapReason.input_overflow
+        if dropped:
             reason = GapReason.short_capture
         if gaps and gaps[-1].end == start and gaps[-1].reason == reason:
             gaps[-1] = Gap(start=gaps[-1].start, end=end, reason=reason)

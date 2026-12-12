@@ -17,6 +17,19 @@ from recs.daemon import gui_ipc
 DEFAULT_PROJECT_DIRECTORY = '-default-'
 
 
+def reserve_directory(path: Path) -> Path:
+    candidate = path
+    index = 0
+    while True:
+        try:
+            candidate.mkdir(parents=True, exist_ok=False)
+        except FileExistsError:
+            index += 1
+            candidate = path.with_name(f'{path.name}_{index}')
+        else:
+            return candidate
+
+
 @dataclass(frozen=True)
 class MountedDisk:
     path: Path
@@ -113,9 +126,24 @@ def mounted_disks_with_uuid() -> list[MountedDisk]:
 
 
 def mounted_disk_uuid(path: Path) -> str | None:
+    try:
+        return _volume_id(path)
+    except (OSError, subprocess.TimeoutExpired, plistlib.InvalidFileException):
+        return None
+
+
+def _volume_id(path: Path) -> str | None:
+    if sys.platform == 'win32':
+        for volume in os.listvolumes():
+            if any(Path(m) == path for m in os.listmounts(volume)):
+                return volume
+        return None
     if sys.platform == 'darwin':
         result = subprocess.run(
-            ['diskutil', 'info', '-plist', str(path)], capture_output=True, check=False
+            ['diskutil', 'info', '-plist', str(path)],
+            capture_output=True,
+            check=False,
+            timeout=1,
         )
         if result.returncode:
             return None
@@ -125,6 +153,7 @@ def mounted_disk_uuid(path: Path) -> str | None:
     if sys.platform.startswith('linux'):
         result = subprocess.run(
             ['findmnt', '--noheadings', '--output', 'UUID', '--target', str(path)],
+            timeout=1,
             capture_output=True,
             check=False,
             text=True,

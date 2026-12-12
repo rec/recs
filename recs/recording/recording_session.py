@@ -65,7 +65,12 @@ class RecordingSession:
             channel_musicians=channel_musicians,
         )
         self.continued_from = None
-        self.write(host_clock_observation())
+        try:
+            self.write(host_clock_observation())
+        except (OSError, ValueError):
+            self.record_writer.close()
+            self.record_writer = None
+            raise
 
     def finish(self, timestamp: float) -> FinishResult:
         if self.record_writer is None:
@@ -102,7 +107,7 @@ class RecordingSession:
             except OSError as error:
                 self.record_errors.append(f'Cannot close record: {error}')
                 completed = False
-            self.record_errors.extend(writer.take_errors())
+            self.record_errors.extend(writer.errors)
             self.record_writer = None
         finalized = None
         if completed and synced and self.finalize_on_shutdown:

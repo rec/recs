@@ -35,6 +35,32 @@ from test.runtime.recorder.fakes import (
 )
 
 
+def test_project_claim_precedes_load_and_is_released_on_error(
+    monkeypatch: pytest.MonkeyPatch, mock_devices: None, tmp_path: Path
+) -> None:
+    rec = _switchable_recorder(monkeypatch, tmp_path)
+    held: list[str] = []
+
+    def claim(path: str, identity: object) -> str:
+        if path in held:
+            raise ValueError('already held')
+        held.append(path)
+        return path
+
+    def load(name: str) -> None:
+        assert len(held) == 1
+        with pytest.raises(RecsError, match='already held'):
+            rec._switch_project(name)
+        raise OSError('load failed')
+
+    monkeypatch.setattr(recorder.instances, 'claim_settings', claim)
+    monkeypatch.setattr(recorder.instances, 'release_settings', held.remove)
+    monkeypatch.setattr(rec, '_load_project_workspace', load)
+    with pytest.raises(OSError, match='load failed'):
+        rec._switch_project('show')
+    assert not held
+
+
 def test_recorder_rejects_an_active_settings_writer(
     monkeypatch: pytest.MonkeyPatch,
     mock_devices: None,
@@ -1026,6 +1052,18 @@ def test_save_settings_failure_records_warning(
     recording_track_config.save_settings(control)
 
     assert records[0].message == 'cannot save settings'
+    with pytest.raises(
+        RecsError, match='applied live but not saved: cannot save settings'
+    ):
+        recording_track_config.add_musician(
+            control,
+            gui_protocol.AddMusician(
+                type='add_musician', musician=Musician(name='Tom')
+            ),
+        )
+    assert 'Tom' in control.musicians
+    assert records[1].type == 'musician_added'
+    assert records[2].message == 'cannot save settings'
 
 
 def test_control_request_reports_mutable_attributes(

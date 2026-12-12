@@ -11,6 +11,73 @@ from recs.midi.recorder import MidiPacket, MidiRecorder
 from recs.recording.session_record import Record
 
 
+def test_backlog_only_midi_writer_finishes_before_reconnect(tmp_path: Path) -> None:
+    records: list[Record] = []
+    names = ['Keys']
+    port = FakePort()
+    capture = MidiRecorder(
+        Cfg(),
+        tmp_path / 'old',
+        pytest.fail,
+        records.append,
+        input_names=lambda: names,
+        open_input=lambda _: port,
+    )
+    capture.start()
+    capture.suspend_for_card_replace()
+    port.messages.append(mido.Message('note_on', note=61))
+    names.clear()
+    capture.next_discovery = 0
+    capture.poll()
+    capture.open_session(tmp_path / 'new')
+    assert capture.status() == []
+    port = FakePort()
+    names.append('Keys')
+    capture.next_discovery = 0
+    capture.poll()
+    capture.stop()
+    starts = [e.path for e in records if e.type == 'file_started']
+    finishes = [e for e in records if e.type == 'file_finished']
+    assert [e.path for e in finishes] == starts
+    assert [e.quantity_count for e in finishes] == [0, 1, 0]
+
+
+def test_midi_write_failure_keeps_port_and_later_packets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    port = FakePort(*(mido.Message('note_on', note=i) for i in range(3)))
+    failures: list[str] = []
+    warnings: list[str] = []
+    capture = MidiRecorder(
+        Cfg(),
+        tmp_path,
+        warnings.append,
+        lambda entry: None,
+        input_names=lambda: ['Keys'],
+        open_input=lambda _: port,
+        write_error=lambda name, message: failures.append(message),
+    )
+    capture.start()
+    writer = capture.writers['Keys']
+    write = writer.write
+
+    def fail_second(event: MidiEvent) -> None:
+        if event.ordinal == 1:
+            raise OSError('disk error')
+        write(event)
+
+    monkeypatch.setattr(writer, 'write', fail_second)
+    capture.poll()
+    assert not port.closed
+    capture.stop()
+    assert failures == ['disk error']
+    assert 'lost one event' in warnings[0]
+    assert [
+        MidiEvent.model_validate_json(s).ordinal
+        for s in writer.path.read_text().splitlines()
+    ] == [0, 2]
+
+
 class FakePort:
     def __init__(self, *messages: mido.Message, error: OSError | None = None) -> None:
         self.messages = list(messages)

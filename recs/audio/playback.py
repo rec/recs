@@ -53,8 +53,19 @@ class PlaybackTimeline:
             if self._asset != fragment.asset:
                 self.close()
                 self._source = soundfile.SoundFile(path)
+                if (
+                    self._source.channels != self.channels
+                    or self._source.samplerate != self.rate
+                ):
+                    self.close()
+                    raise RecsError(
+                        f'Audio channels or sample rate disagree with recording: {path}'
+                    )
                 self._asset = fragment.asset
             assert self._source is not None
+            if fragment.asset_start + fragment.count > self._source.frames:
+                self.close()
+                raise RecsError(f'Audio payload is truncated: {path}')
             self._source.seek(fragment.asset_start + overlap_start - fragment.start)
             data = self._source.read(
                 overlap_end - overlap_start, dtype='float32', always_2d=True
@@ -115,6 +126,10 @@ class PlaybackRunner:
         else:
             self.timeline.close()
             return True
+
+    @property
+    def closed(self) -> bool:
+        return self._thread is not None and not self._thread.is_alive()
 
     def pause(self) -> None:
         with self._condition:
@@ -215,14 +230,10 @@ def select_stream(
     if not streams:
         raise RecsError('Selected session has no recorded audio')
     if source is None:
-        source_name = max(
-            {stream.source_name or stream.source_id for stream in streams},
-            key=lambda name: max(
-                _highest_channel(stream)
-                for stream in streams
-                if (stream.source_name or stream.source_id) == name
-            ),
+        highest = max(
+            streams, key=lambda s: (_highest_channel(s), s.source_name or s.source_id)
         )
+        source_name = highest.source_name or highest.source_id
         streams = [
             stream
             for stream in streams

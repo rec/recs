@@ -628,6 +628,30 @@ def test_card_replacement_uses_mounted_disk_with_emergency_reserve(
     assert not rec.awaiting_card.value
 
 
+def test_new_session_open_failure_keeps_original_writable(
+    monkeypatch: pytest.MonkeyPatch, mock_devices: None, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(recorder, 'DevicePoller', FakePoller)
+    monkeypatch.setattr(recorder, 'SourceProcess', FakeSourceProcess)
+    rec = Recorder(Cfg(include=['Mic'], output_directory=str(tmp_path), silent=True))
+    rec._start_record()
+    original = rec.session.record_writer
+
+    def fail_open(*args: object, **kwargs: object) -> None:
+        raise OSError('disk full')
+
+    monkeypatch.setattr(session_record, 'SessionRecordWriter', fail_open)
+    with pytest.raises(OSError, match='disk full'):
+        rec._new_session()
+    assert rec._devices.writing_enabled
+    assert rec.session.record_writer is original
+    rec._finish_record()
+    assert not any(
+        e.type == 'session_continued_at'
+        for e in session_record.read(original.path).events
+    )
+
+
 def test_new_session_links_records_and_keeps_device_timeline(
     monkeypatch: pytest.MonkeyPatch,
     mock_devices: None,
@@ -672,6 +696,10 @@ def test_new_session_links_records_and_keeps_device_timeline(
         )
     )
 
+    # Another recorder wins the directory after candidate selection.
+    occupied = tmp_path / 'occupied'
+    occupied.mkdir()
+    monkeypatch.setattr(recording_paths, 'session_directory', lambda *args: occupied)
     request = FakeControlRequest(gui_protocol.NewSession(type='new_session'))
     rec.live = FakeControlDisplay([request])
 
@@ -680,6 +708,7 @@ def test_new_session_links_records_and_keeps_device_timeline(
     result = request.responses[0]
     assert isinstance(result, gui_protocol.NewSessionStarted)
     new_record_path = Path(result.record_path)
+    assert new_record_path.parent != occupied
     old_record = session_record.read(old_record_path)
     new_record = session_record.read(new_record_path)
     continuation = next(

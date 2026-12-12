@@ -1,9 +1,66 @@
 # recs review, 2026-12-12
 
-Reviewed main at `c21c2848`. Start with items 1 through 5 before relying on
-unattended recording. The examples below are regression cases derived from
-source inspection. They have not been run. Paths start under `recs/` unless
-otherwise indicated.
+## Resolution record
+
+All 32 findings from the review of `c21c2848` are addressed. The original
+findings below describe that revision. Use the table for current behavior.
+
+| Item | Resolution |
+| --- | --- |
+| 1 | Windows PID checks open a synchronization handle. Redirected stdin uses a reader thread so instance heartbeats continue. |
+| 2 | Exclusions apply to emitted channels. Explicit pairs can split and overlapping selections fail. |
+| 3 | Later writers retain their pending blocks after a mid-batch failure. The three-track replacement test compares every WAV with its source. |
+| 4 | Reserve the directory and open the new journal before linking. Capture can resume on the old journal if opening fails. A failed handoff after linking explicitly stops recording. |
+| 5 | MIDI writers created solely for disconnected ports during replay finish before status or reconnect. |
+| 6 | Saved and requested tracks use the same mono and adjacent-pair bounds with device coverage checks. |
+| 7 | Journal sync errors retain one message and a count. The retry interval starts with each attempt. Live and final reports include failures. |
+| 8 | Claim the destination settings before loading. Release the claim on load failure. |
+| 9 | Reject malformed bundle headers, missing padding and excessive nesting. Retain the datagram and keep polling. |
+| 10 | Playback owns its output until worker exit. A timed-out stop blocks replacement and capture resumption. Each runner has its own completion queue. |
+| 11 | Snapshot output drains queued events before handing delivery to the reader. |
+| 12 | GUI shutdown closes late clients and gives the terminal message a bounded send. |
+| 13 | Poll deadlines precede discovery. Reuse the chosen disk from one snapshot. Volume utilities time out after one second per probe. Windows uses volume IDs. |
+| 14 | A broken control sender stops accepting commands, clears pending work and reports failure to its owner. |
+| 15 | MIDI storage errors notify disk handling and warn about the affected event. The rest of the batch continues. |
+| 16 | Marker checks compare recorded identity fields. Tests cover a journal without hashes and a changed sealed journal. |
+| 17 | Clearing labels restores aliases and defaults. Unassigning a musician clears matching generated labels. |
+| 18 | A failed required save reports a live, unsaved change and journals a warning. A restart can restore the old settings. |
+| 19 | Playback validates channel count, sample rate and fragment extent before reading audio. |
+| 20 | Jumps use the selected session list. A newly discovered session cannot shift a jump. Source ties have a stable ordering. |
+| 21 | Zero nonfinite samples and warn with frame bounds. Preserve the rest of the window and weight the meter by frames. |
+| 22 | MP3 conversion replaces only the sample array, retaining driver status on silent input. |
+| 23 | Cache all active encodings together. Account for final sizes on close and report the track stop. |
+| 24 | Text alone limits findings. HTML and JSON retain all groups and individual lane onsets. |
+| 25 | Sweep sorted endpoints with active counts and include trailing loss. The overlap regression covers two encodings, short captures, silence and overflow. |
+| 26 | Hover and zoom binary-search each lane and traverse only visible intervals. |
+| 27 | Reuse validated staged assets, track remaining paths by key and cap periodic checkpoints at 100. Verify the final package independently. |
+| 28 | Recovery uses reccy's exclusive directory publication. A racing empty destination survives with staging intact. |
+| 29 | Use instance, sender, receiver and meter names. Separate arrangement generation from recipe lookup. Remove the unused time parser and Poetry lockfile. Round durations before splitting minutes. |
+| 30 | The README covers fresh journal discovery, recorded hashes and four quality report choices. |
+| 31 | The terminal refreshes session and disk data every five seconds. The protocol distinguishes JSON startup data and lists playback updates. |
+| 32 | Installation and a first recording lead the README. OSC setup is under capture, Windows volume requirements are beside card replacement and contributor details are in CONTRIBUTING.md. |
+
+### Verification scope
+
+Local macOS tests use fixtures and fault injection. The fragmented timeline
+tests took 0.97 s for 5,000 clips and 1.14 s for 10,000 clips, including
+fixture setup and assertions. Looking up the final interval of 15,000 in
+the HTML helper took 14 endpoint comparisons. This measures lookup work,
+not browser rendering time.
+
+Export eliminates one full staged payload read per new asset and two per
+resumed asset compared with the reviewed code. These are counts from the
+code paths, not measured physical disk traffic. Large exports checkpoint in
+batches. A crash can require recopying files since the last checkpoint.
+Interruption, corrupt resume data and corruption before final verification
+are covered by tests.
+
+No native Windows run, physical card swap or live device hotplug was performed.
+The audit established no native pointer lifetime fault or circular lock wait.
+
+## Original findings
+
+Paths start under `recs/` unless otherwise indicated.
 
 ## Recording and data integrity
 
@@ -359,14 +416,6 @@ a recording. Move test commands and the source directory table in
 `doc/runtime-architecture.md` to contributor material. Keep the OSC example
 with capture setup. Link to the protocol for field definitions and document
 the Windows card limitation beside the card replacement command.
-
-## Review limits
-
-This was a static review of recs and selected shared helpers. No native
-pointer lifetime fault or circular lock wait was established. The array
-issues above concern shape, slicing and broadcasting. They do not establish
-a native buffer overrun. Hardware hotplug, Windows execution, fault
-injection and performance measurements remain unverified.
 
 ## Additional work beyond the prompt
 

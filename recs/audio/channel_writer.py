@@ -24,11 +24,12 @@ from recs.cfg.cfg import Cfg
 from recs.cfg.file_source import FileSource
 from recs.cfg.track import Track
 from recs.cfg.track_names import SourceTrackNames
-from recs.misc import counter, file_list
+from recs.misc import file_list
 
 from .block import Block, Blocks
 from .file_opener import FileOpener
 from .header_size import header_size
+from .meter import VolumeMeter
 
 URL = 'https://github.com/rec/recs'
 
@@ -145,7 +146,8 @@ class ChannelWriter(Runnable):
         )
 
         self.openers = [opener(format=f) for f in self.formats]
-        self._volume = counter.MovingBlock(times.moving_average_time)
+        self._volume = VolumeMeter(times.moving_average_time)
+        self.reported_size = 0
 
         def size(f: str) -> int:
             return (
@@ -211,6 +213,19 @@ class ChannelWriter(Runnable):
                     sf.close()
             self.stopped = True
 
+    def retain_unwritten(
+        self, block: Block, start_frame: int, timestamp: float
+    ) -> None:
+        """Keep the current window when an earlier writer failed mid-batch."""
+        self._blocks.append(
+            TimedBlock(
+                block=block.block,
+                start_frame=start_frame,
+                timestamp=timestamp,
+                sample_rate=self.track.source.samplerate,
+            )
+        )
+
     def replay_to(self, replacement: 'ChannelWriter') -> None:
         blocks = list(self._recovery_blocks)
         end = blocks[-1].start_frame + len(blocks[-1]) if blocks else 0
@@ -258,6 +273,7 @@ class ChannelWriter(Runnable):
                 with contextlib.suppress(OSError):
                     Path(sf.name).unlink()
                 self._discard_file(Path(sf.name))
+        self.files_written.finish()
 
     def _open(
         self, start_frame: int, timestamp: float, trigger_frame: int | None = None
@@ -393,7 +409,10 @@ class ChannelWriter(Runnable):
             if self.stopped or self.quiet_frames > quiet_limit:
                 self._write_and_close()
 
-        return self._state(write_requested=should_record) - saved_state
+        saved_state.file_size = self.reported_size
+        current = self._state(write_requested=should_record)
+        self.reported_size = current.file_size
+        return current - saved_state
 
     def _state(self, **kwargs: Any) -> ChannelState:
         return ChannelState(

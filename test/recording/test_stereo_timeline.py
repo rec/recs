@@ -155,7 +155,12 @@ def test_text_budget_keeps_overflow_markers_in_html(
     assert len(report.splitlines()) <= 100
     assert 'Omitted 3 findings and 7 markers.' in report
     assert main([str(path), '--html']) == 0
-    assert 'marker 102' in capsys.readouterr().out
+    html = capsys.readouterr().out
+    assert 'marker 102' in html
+    assert main([str(path), '--json']) == 0
+    full = TimelineReport.model_validate_json(capsys.readouterr().out)
+    assert len(full.findings) == 3
+    assert 'Right only' in html
 
 
 def test_html_and_json_are_mutually_exclusive(tmp_path: Path) -> None:

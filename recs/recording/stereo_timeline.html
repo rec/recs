@@ -90,6 +90,24 @@ for (const [label, color] of [
   item.firstChild.style.background = color;
   item.append(label);
 }
+function firstAfter(intervals, frame) {
+  let lo = 0, hi = intervals.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (intervals[mid].end <= frame) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+function atFrame(intervals, frame) {
+  const item = intervals[firstAfter(intervals, frame)];
+  return item && item.start <= frame ? item : undefined;
+}
+function* visible(intervals, first, last) {
+  for (let i = firstAfter(intervals, first); i < intervals.length && intervals[i].start < last; i++) {
+    yield intervals[i];
+  }
+}
 for (const clock of new Set(data.lanes.map((lane) => lane.clock))) {
   const lanes = data.lanes.filter((lane) => lane.clock === clock);
   const rate = lanes[0].rate;
@@ -161,15 +179,13 @@ for (const clock of new Set(data.lanes.map((lane) => lane.clock))) {
       context.fillText(lane.label, 4, y + 18);
       context.restore();
       paintInterval(0, lane.end, missing);
-      for (const gap of lane.gaps) {
+      for (const gap of visible(lane.gaps, first, last)) {
         if (gap.reason === 'silence_suppressed') paintInterval(gap.start, gap.end, suppressed);
       }
-      for (const window of lane.windows) {
-        if (window.end > first && window.start < last) {
-          const color = activity(window);
-          paintInterval(window.start, window.end,
-            color === paint.left ? leftOnly : color === paint.right ? rightOnly : color);
-        }
+      for (const window of visible(lane.windows, first, last)) {
+        const color = activity(window);
+        paintInterval(window.start, window.end,
+          color === paint.left ? leftOnly : color === paint.right ? rightOnly : color);
       }
       for (const frame of lane.discontinuities) {
         if (frame !== null) boundary(frame, y, y + row - 4, '#991b31', false);
@@ -191,8 +207,8 @@ for (const clock of new Set(data.lanes.map((lane) => lane.clock))) {
       (event.offsetX - geometry.left) * geometry.span / geometry.area);
     if (frame < 0 || frame >= lane.end) { feedback.value = lane.label + ' · outside track extent'; return; }
     const stamp = elapsed(frame, rate, true);
-    const window = lane.windows.find((w) => w.start <= frame && frame < w.end);
-    const gap = lane.gaps.find((g) => g.start <= frame && frame < g.end);
+    const window = atFrame(lane.windows, frame);
+    const gap = atFrame(lane.gaps, frame);
     const details = window ? elapsed(window.start, rate, true) + '–' + elapsed(window.end, rate, true) +
       ' · L RMS ' + window.left_rms.toPrecision(3) + ' · R RMS ' + window.right_rms.toPrecision(3) +
       ' · correlation ' + (window.correlation === null ? 'unavailable' : window.correlation.toFixed(3)) :
@@ -214,8 +230,8 @@ for (const clock of new Set(data.lanes.map((lane) => lane.clock))) {
   list.className = 'notes';
   const entries = [
     ...saved.map((m) => [m.frame, 'Marker ' + m.number + ' · ' + m.label]),
-    ...detected.map((f) => [f.start, f.changes.map((c) =>
-      lanes.find((l) => l.name === c.lane).label + ' · ' + c.state).join(', ')]),
+    ...detected.map((f) => [f.start, 'Group · ' + f.changes.map((c) =>
+      lanes.find((l) => l.name === c.lane).label + ' · ' + c.state + ' at ' + elapsed(c.start, rate, true)).join(', ')]),
   ].sort((a, b) => a[0] - b[0]);
   for (const [frame, label] of entries) {
     const item = add(list, 'li');

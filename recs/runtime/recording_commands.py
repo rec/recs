@@ -72,9 +72,8 @@ def resume_recording(
     disk: disk_space.Disk | None = None,
 ) -> gui_protocol.RecordingState:
     if control.playback is not None:
-        control.playback.resume_after_playback = False
         if control.playback.runner is not None:
-            control.playback.stop()
+            control.playback.stop(resume=False)
     if control.recording_paused:
         control.reopen_paused_record()
     control.disk.paused = False

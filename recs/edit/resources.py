@@ -12,7 +12,7 @@ from ufor.streams import AudioType
 
 from ..base.errors import RecsError
 from ..recording.read import read_recording_chain
-from . import commands
+from . import commands, generation
 from .graph import validate_graph
 from .materialized import BLOCK_FRAMES, estimate_audio_buffers
 from .nested import load_composition
@@ -79,7 +79,7 @@ class ResourcePlan(BaseModel, frozen=True):
 def plan_calibration(
     record: Path, selectors: list[str], destination: Path
 ) -> ResourcePlan:
-    tracks = commands.select_tracks(commands.input_tracks([record]), selectors)
+    tracks = generation.select_tracks(commands.input_tracks([record]), selectors)
     if destination.exists():
         raise RecsError(f'Output session directory already exists: {destination}')
     return ResourcePlan(

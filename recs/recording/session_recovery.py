@@ -10,6 +10,8 @@ from typing import Annotated
 import soundfile
 import tyro
 from pydantic import BaseModel, Field
+from reccy.runtime.asset_sets import publish_directory
+from reccy.runtime.assets import AssetCacheError
 from ufor.assets import Asset
 from ufor.codec import score_toml
 
@@ -302,12 +304,9 @@ def recover(plan: RecoveryPlan, destination: Path) -> Path:
         )
         verify_recording(document, staging)
         (staging / 'recording.toml').write_text(score_toml(document))
-        if destination.exists() or destination.is_symlink():
-            raise RecsError(
-                f'Recovery destination appeared during recovery: {destination}'
-            )
-        staging.rename(destination)
+        publish_directory(staging, destination)
     except (
+        AssetCacheError,
         OSError,
         ValueError,
         RecsError,

@@ -54,6 +54,10 @@ def test_play_selects_the_most_recent_session_and_changes_session(
     )
 
     started = control.play(gui_protocol.PlaySession(type='play_session'))
+    third = tmp_path / 'third' / filename
+    third.parent.mkdir()
+    third.touch()
+    scores[third] = _score('2026-09-03T12:00:00Z')
     previous = control.jump_session(-1)
 
     assert started.state == 'playing'
@@ -120,6 +124,7 @@ def test_playback_restores_only_its_own_recording_pause(
         worker.start()
         worker.join()
     if completion != 'stop':
+        runner.closed = True
         assert resumes == []
         assert control.state().state == 'playing'
         control.poll()
@@ -250,7 +255,43 @@ def test_invalid_recordings_are_reported_without_blocking_healthy_playback(
     assert f'Cannot read recording {bad}' in warnings[0]
 
 
+def test_slow_close_keeps_capture_paused_and_blocks_replacement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / 'recording.toml').write_text(score_toml(_score('2026-09-01T12:00:00Z')))
+    monkeypatch.setattr(playback_control, 'PlaybackRunner', FakeRunner)
+    messages: list[str] = []
+    control = playback_control.PlaybackControl(
+        lambda: tmp_path,
+        lambda: gui_protocol.RecordingState(
+            type='recording_state', paused=True, was_paused=False
+        ),
+        lambda: messages.append('resumed'),
+        lambda state: None,
+        messages.append,
+    )
+    request = gui_protocol.PlaySession(type='play_session', output_channel='1-2')
+    control.play(request)
+    runner = control.runner
+    assert runner is not None
+    monkeypatch.setattr(runner, 'stop', lambda: False)
+    runner.closed = False
+    with pytest.raises(RecsError, match='deadline'):
+        control.play(request)
+    control.poll()
+    assert control.runner is runner and not messages
+    runner.failed('close failed')
+    runner.closed = True
+    control.poll()
+    assert messages == ['Playback stopped: close failed', 'resumed']
+    control.play(request)
+    control.poll()
+    assert control.state().state == 'playing'
+
+
 class FakeRunner:
+    closed = False
+
     def __init__(self, timeline, output_channels, finished, failed) -> None:
         self.timeline = timeline
         self.output_channels = output_channels

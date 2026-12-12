@@ -1,3 +1,4 @@
+import base64
 import json
 import socket
 import threading
@@ -37,6 +38,35 @@ class FakeSocket:
 
     def setblocking(self, value: bool) -> None:
         pass
+
+
+def test_invalid_packets_retain_bytes_and_do_not_interrupt_capture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    good = codec.encode_message('/ok', [1])
+    deep = good
+    for _ in range(600):
+        deep = b'#bundle\0' + bytes(8) + len(deep).to_bytes(4) + deep
+    packets = [deep, b'#bundle\0', b'/b\0\0,b\0\0' + (1).to_bytes(4) + b'x', good]
+    sock = FakeSocket()
+    sock.received = [(p, ('127.0.0.1', 1234)) for p in packets]
+    monkeypatch.setattr(recorder.socket, 'socket', lambda *args: sock)
+    node = recorder.OscNodeRecorder(
+        recorder.config.Node(name='telemetry'),
+        tmp_path,
+        pytest.fail,
+        lambda entry: None,
+        None,
+    )
+    node.start()
+    node.poll()
+    node.stop()
+    events = [
+        json.loads(s) for s in (tmp_path / 'telemetry.jsonl').read_text().splitlines()
+    ]
+    assert [base64.b64decode(e['data_b64']) for e in events] == packets
+    assert node.decode_error_count == 3
+    assert events[-1]['decoded'][0]['path'] == '/ok'
 
 
 def test_failed_bind_closes_socket_and_disables_polling(

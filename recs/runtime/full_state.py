@@ -18,6 +18,7 @@ class FullState:
         self.state: dict[str, dict[str, state.ChannelState]] = {}
         self.source_names: dict[str, str] = {}
         self.track_names: dict[tuple[str, str], str] = {}
+        self.default_track_names: dict[tuple[str, str], str] = {}
         self.capture_observed: dict[str, dict[str, float]] = {}
         self.online: set[str] = set()
         self.total = state.ChannelState()
@@ -39,14 +40,10 @@ class FullState:
         self.source_names[source.key] = (
             aliases.display_name(source) if aliases else source.name
         )
-        self.track_names.update(
-            {
-                (source.key, track.name): (
-                    aliases.display_name(track) if aliases else track.name
-                )
-                for track in tracks
-            }
-        )
+        for track in tracks:
+            key = source.key, track.name
+            label = aliases.display_name(track) if aliases else track.name
+            self.default_track_names[key] = self.track_names[key] = label
 
     def replace_source(
         self,
@@ -54,14 +51,13 @@ class FullState:
         tracks: Sequence[Track],
         aliases: Aliases | None = None,
     ) -> None:
-        self.track_names = {
-            key: value
-            for key, value in self.track_names.items()
-            if key[0] != source.key
-        }
+        for name in self.state.get(source.key, {}):
+            self.track_names.pop((source.key, name), None)
+            self.default_track_names.pop((source.key, name), None)
         self.add_source(source, tracks, aliases)
 
     def set_track_names(self, names: dict[str, dict[str, int]]) -> None:
+        self.track_names = self.default_track_names.copy()
         for source_key, tracks in self.state.items():
             for track_name in tracks:
                 for name, channel in names.get(source_key, {}).items():

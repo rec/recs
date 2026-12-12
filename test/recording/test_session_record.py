@@ -150,7 +150,16 @@ def test_session_record_writer_reports_fsync_errors(
     monkeypatch.setattr(session_record.os, 'fsync', fail_sync)
     writer = SessionRecordWriter(tmp_path / 'session-record.jsonl', started_at='start')
 
-    assert 'disk is unhappy' in writer.take_errors()[0]
+    assert 'disk is unhappy' in writer.errors[0]
+    for _ in range(500):
+        writer.write(EventRecord(timestamp='event', type='mark'))
+    assert writer.sync_failures == 1
+    writer.sync()
+    assert len(writer.errors) == 1
+    assert writer.sync_failures == 2
+    monkeypatch.setattr(session_record.os, 'fsync', lambda fd: None)
+    assert writer.close()
+    assert 'disk is unhappy' in writer.errors[0]
 
 
 def test_session_record_reader_ignores_truncated_final_line(tmp_path: Path) -> None:

@@ -1,6 +1,8 @@
 import base64
 import struct
 
+MAX_BUNDLE_DEPTH = 32
+
 
 def encode_message(path: str, args: list[str | int | float | bool]) -> bytes:
     types = ''
@@ -25,7 +27,7 @@ def encode_message(path: str, args: list[str | int | float | bool]) -> bytes:
 def decode_packet(data: bytes) -> list[dict[str, object]]:
     messages: list[dict[str, object]] = []
     try:
-        _parse_packet(data, messages)
+        _parse_packet(data, messages, 0)
     except ValueError as error:
         return [{'error': str(error)}]
     return messages
@@ -36,14 +38,14 @@ def osc_string(value: str) -> bytes:
     return data + b'\0' * _padding(len(data))
 
 
-def _parse_packet(data: bytes, messages: list[dict[str, object]]) -> None:
-    if data.startswith(b'#bundle\0'):
-        _parse_bundle(data, messages)
-    else:
+def _parse_packet(data: bytes, messages: list[dict[str, object]], depth: int) -> None:
+    if not data.startswith(b'#bundle\0'):
         messages.append(_parse_message(data))
-
-
-def _parse_bundle(data: bytes, messages: list[dict[str, object]]) -> None:
+        return
+    if depth >= MAX_BUNDLE_DEPTH:
+        raise ValueError('OSC bundle nesting limit exceeded')
+    if len(data) < 16:
+        raise ValueError('truncated OSC bundle header')
     offset = 16
     while offset < len(data):
         if offset + 4 > len(data):
@@ -52,7 +54,7 @@ def _parse_bundle(data: bytes, messages: list[dict[str, object]]) -> None:
         offset += 4
         if offset + size > len(data):
             raise ValueError('truncated OSC bundle element')
-        _parse_packet(data[offset : offset + size], messages)
+        _parse_packet(data[offset : offset + size], messages, depth + 1)
         offset += size
 
 
@@ -109,7 +111,10 @@ def _read_blob(data: bytes, offset: int) -> tuple[str, int]:
     if offset + size > len(data):
         raise ValueError('truncated OSC blob')
     value = base64.b64encode(data[offset : offset + size]).decode('ascii')
-    return value, offset + size + _padding(size)
+    end = offset + size + _padding(size)
+    if end > len(data):
+        raise ValueError('truncated OSC blob padding')
+    return value, end
 
 
 def _padding(length: int) -> int:

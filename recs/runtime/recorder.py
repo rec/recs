@@ -38,6 +38,7 @@ from . import (
     calibration,
     card_replacement,
     device_lifecycle,
+    disk_space,
     disk_space_controller,
     disk_space_policy,
     playback_control,
@@ -343,12 +344,15 @@ class Recorder(Runnables):
         return [warning.message for warning in self.warnings]
 
     def error_records(self) -> list[ErrorRecord]:
+        messages = list(self.session.record_errors)
+        if self.session.record_writer is not None:
+            messages.extend(self.session.record_writer.errors)
         record_errors = [
             ErrorRecord(
                 timestamp=session_record.timestamp_to_json(times.timestamp()),
                 message=message,
             )
-            for message in self.session.record_errors
+            for message in messages
         ]
         return [
             *self.warnings,
@@ -381,7 +385,10 @@ class Recorder(Runnables):
                 print('Interrupted', file=sys.stderr)
             finally:
                 self._playback.resume_after_playback = False
-                self._playback.stop()
+                try:
+                    self._playback.stop()
+                except RecsError as error:
+                    self._record_warning(str(error))
                 self.external.close()
                 instances.remove(self.instance)
                 if self.settings_claim is not None:
@@ -540,29 +547,52 @@ class Recorder(Runnables):
             timestamp,
             self._control.project_name,
         )
+        session_directory = recording_paths.reserve_directory(session_directory)
         record_path = session_directory / 'session-record.jsonl'
-        self._suspend_audio_writing('new session')
-        self._midi.suspend_for_card_replace()
-        self._osc.suspend_for_card_replace()
-        self._write_record_entry(
-            session_record.EventRecord(
-                type='session_continued_at',
-                timestamp=session_record.timestamp_to_json(timestamp),
-                continued_at=_relative_record_path(record_path, previous_record_path),
-            )
-        )
-        self._finish_record()
-
         session_id = str(uuid.uuid4())
-        self.session_start_time = timestamp
-        self.session.reset(
-            timestamp,
-            session_id=session_id,
-            continued_from=_relative_record_path(previous_record_path, record_path),
+        successor = recording_session.RecordingSession(session_id, timestamp)
+        successor.continued_from = _relative_record_path(
+            previous_record_path, record_path
         )
-        self._set_session_directory(session_directory)
-        self._start_record()
-        self._devices.set_writing_enabled(True)
+        self._suspend_audio_writing('new session')
+        try:
+            self._open_journal(successor, session_directory)
+            assert successor.record_writer is not None
+            if successor.record_writer.sync_error:
+                raise RecsError(successor.record_writer.sync_error)
+        except (OSError, ValueError):
+            self._devices.set_writing_enabled(True)
+            if successor.record_writer is not None:
+                successor.record_writer.close()
+            raise
+        try:
+            self._midi.suspend_for_card_replace()
+            self._osc.suspend_for_card_replace()
+            self._write_record_entry(
+                session_record.EventRecord(
+                    type='session_continued_at',
+                    timestamp=session_record.timestamp_to_json(timestamp),
+                    continued_at=_relative_record_path(
+                        successor.record_writer.path, previous_record_path
+                    ),
+                )
+            )
+            result = self._finish_record()
+            if not result.journal_completed or not result.final_sync_succeeded:
+                raise RecsError('Cannot finish previous session')
+            self.session_start_time = timestamp
+            self.session.reset(timestamp, session_id=session_id)
+            self.session.record_writer = successor.record_writer
+            self._set_session_directory(session_directory)
+            self._open_event_outputs()
+            self._devices.set_writing_enabled(True)
+        except (OSError, ValueError) as error:
+            self.running = False
+            if self.session.record_writer is not successor.record_writer:
+                successor.finish(times.timestamp())
+            raise RecsError(
+                f'Session switch failed and recording stopped: {error}'
+            ) from error
         return gui_protocol.NewSessionStarted(
             type='new_session_started',
             session_id=session_id,
@@ -580,17 +610,12 @@ class Recorder(Runnables):
                 self._devices.set_writing_enabled(True)
                 raise RecsError(f'Timed out closing audio files for {operation}')
 
-    def _replacement_disk_uuids(self) -> set[str]:
-        mounts = {
-            disk.path.resolve(): disk.uuid
-            for disk in recording_paths.mounted_disks_with_uuid()
-        }
-        return {
-            mounts[disk.path.resolve()]
-            for disk in self._disk_space_policy.removable_disks()
-            if disk.free_bytes >= self._disk_space_policy.emergency_threshold(disk)
-            and disk.path.resolve() in mounts
-        }
+    def _can_use_replacement(self, path: Path) -> bool:
+        disk = disk_space.disk(path, True)
+        return (
+            disk is not None
+            and disk.free_bytes >= self._disk_space_policy.emergency_threshold(disk)
+        )
 
     def _monitor_card_replacement(self) -> bool:
         if not self._card_replacement.active:
@@ -604,7 +629,7 @@ class Recorder(Runnables):
             destination := self._card_replacement.destination(
                 self.cfg,
                 times.timestamp(),
-                self._replacement_disk_uuids(),
+                self._can_use_replacement,
             )
         ) is None:
             return self._card_replacement.active
@@ -619,9 +644,7 @@ class Recorder(Runnables):
             )
         )
         self._devices.set_runtime_output_directory(destination.output_directory)
-        self._recording_disk = recording_paths.mounted_disk(
-            destination.output_directory
-        )
+        self._recording_disk = destination.disk
         self._output_unmounted = False
         self._set_awaiting_card(False)
         self._start_record()
@@ -771,26 +794,24 @@ class Recorder(Runnables):
 
     def _start_record(self) -> None:
         if self.cfg.general.writes_files:
-            base = directory = self.session_directory
-            index = 0
-            while True:
-                try:
-                    directory.mkdir(parents=True, exist_ok=False)
-                except FileExistsError:
-                    index += 1
-                    directory = base.with_name(f'{base.name}_{index}')
-                else:
-                    break
+            directory = recording_paths.reserve_directory(self.session_directory)
             if directory != self.session_directory:
                 self._set_session_directory(directory)
-        self.session.start(
-            self.session_directory / 'session-record.jsonl',
+        self._open_journal(self.session, self.session_directory)
+        self._open_event_outputs()
+
+    def _open_journal(
+        self, session: recording_session.RecordingSession, directory: Path
+    ) -> None:
+        session.start(
+            directory / 'session-record.jsonl',
             enabled=self.cfg.general.writes_files,
-            project_name=(
-                self._control.project_name or recording_paths.DEFAULT_PROJECT_DIRECTORY
-            ),
+            project_name=self._control.project_name
+            or recording_paths.DEFAULT_PROJECT_DIRECTORY,
             channel_musicians=self._control.channel_musicians,
         )
+
+    def _open_event_outputs(self) -> None:
         if self.cfg.general.writes_files and self.cfg.midi.record_midi:
             self._midi.open_session(
                 recording_paths.media_session_directory(self.session_directory, 'midi')
@@ -839,13 +860,14 @@ class Recorder(Runnables):
                 raise RecsError(f'Cannot resume recording: {error}') from error
         self._devices.set_writing_enabled(True)
 
-    def _finish_record(self) -> None:
-        self._midi.close_session()
+    def _finish_record(self) -> recording_session.FinishResult:
         try:
+            self._midi.close_session()
             self._osc.close_session()
             self._flush_warning_summaries()
         finally:
-            self.session.finish(times.timestamp())
+            result = self.session.finish(times.timestamp())
+        return result
 
     def _replace_cfg(self, cfg: Cfg) -> None:
         output_directory_changed = (
@@ -887,13 +909,18 @@ class Recorder(Runnables):
             musicians=control.musicians,
             channel_musicians=control.channel_musicians,
         )
-        loaded, created = self._load_project_workspace(project_name)
         new_path = str(settings.mutable_settings_path(project_name))
         new_identity = self.instance.model_copy(update={'project_name': project_name})
         try:
             new_claim = instances.claim_settings(new_path, new_identity)
         except (OSError, ValueError) as error:
             raise RecsError(str(error)) from None
+
+        try:
+            loaded, created = self._load_project_workspace(project_name)
+        except (OSError, ValueError):
+            instances.release_settings(new_claim)
+            raise
 
         old_identity = self.instance
         old_path = self.settings_path

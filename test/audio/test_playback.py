@@ -23,6 +23,22 @@ from recs.base.errors import RecsError
 from recs.recording.files import sealed_asset
 
 
+@pytest.mark.parametrize('mismatch', ['channels', 'rate', 'extent'])
+def test_timeline_rejects_mismatched_asset(tmp_path: Path, mismatch: str) -> None:
+    score, stream, samples = _score(tmp_path)
+    if mismatch == 'channels':
+        soundfile.write(tmp_path / 'audio.wav', samples[:, 0], 48_000)
+    elif mismatch == 'rate':
+        score.timebases[0] = Timebase(
+            name=stream.stream.timebase, rate=Rate(numerator=44100)
+        )
+    else:
+        stream.fragments[0] = stream.fragments[0].model_copy(update={'asset_start': 1})
+    timeline = playback.PlaybackTimeline(tmp_path, score, stream)
+    with pytest.raises(RecsError, match='audio.wav'):
+        timeline.read(0, 1)
+
+
 def test_timeline_reads_audio_at_its_recorded_position(tmp_path: Path) -> None:
     score, stream, samples = _score(tmp_path, start=48_000)
 

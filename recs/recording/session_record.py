@@ -233,22 +233,27 @@ class SessionRecordWriter:
     ) -> None:
         self.path = _available_path(path)
         self.path.parent.mkdir(exist_ok=True, parents=True)
-        self.fp = self.path.open('a')
+        self.fp = self.path.open('x')
         self.sync_interval = sync_interval
         self.last_sync = float('-inf')
-        self.errors: list[str] = []
-        self.write(
-            SessionHeader(
-                started_at=started_at,
-                session_id=session_id,
-                project_name=project_name,
-                continued_from=continued_from,
-                application=application,
-                metadata=metadata,
-                channel_musicians=channel_musicians,
-            ),
-            sync=True,
-        )
+        self.sync_failures = 0
+        self.sync_error = ''
+        try:
+            self.write(
+                SessionHeader(
+                    started_at=started_at,
+                    session_id=session_id,
+                    project_name=project_name,
+                    continued_from=continued_from,
+                    application=application,
+                    metadata=metadata,
+                    channel_musicians=channel_musicians,
+                ),
+                sync=True,
+            )
+        except (OSError, ValueError):
+            self.fp.close()
+            raise
 
     def write(
         self,
@@ -269,17 +274,21 @@ class SessionRecordWriter:
         return synced
 
     def sync(self) -> bool:
+        self.last_sync = time.monotonic()
         try:
             os.fsync(self.fp.fileno())
-        except OSError as e:
-            self.errors.append(f'Cannot sync record {self.path}: {e}')
+        except OSError as error:
+            self.sync_failures += 1
+            if self.sync_failures == 1:
+                self.sync_error = f'Cannot sync record {self.path}: {error}'
             return False
-        self.last_sync = time.monotonic()
         return True
 
-    def take_errors(self) -> list[str]:
-        errors, self.errors = self.errors, []
-        return errors
+    @property
+    def errors(self) -> list[str]:
+        if not self.sync_failures:
+            return []
+        return [f'{self.sync_error} ({self.sync_failures} failed sync attempts)']
 
 
 def read(path: Path) -> SessionRecord:
