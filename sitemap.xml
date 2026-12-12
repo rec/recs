@@ -7,28 +7,13 @@
         <loc>https://rec.github.io/recs/arrangement-format/</loc>
       </url>
       <url>
-        <loc>https://rec.github.io/recs/audio-forwarding/</loc>
+        <loc>https://rec.github.io/recs/control/</loc>
       </url>
       <url>
-        <loc>https://rec.github.io/recs/configuration-units/</loc>
+        <loc>https://rec.github.io/recs/recording/</loc>
       </url>
       <url>
-        <loc>https://rec.github.io/recs/edit-resources/</loc>
-      </url>
-      <url>
-        <loc>https://rec.github.io/recs/glossary/</loc>
-      </url>
-      <url>
-        <loc>https://rec.github.io/recs/handover/</loc>
-      </url>
-      <url>
-        <loc>https://rec.github.io/recs/profiling/</loc>
-      </url>
-      <url>
-        <loc>https://rec.github.io/recs/recording-format/</loc>
-      </url>
-      <url>
-        <loc>https://rec.github.io/recs/recs_protocol/</loc>
+        <loc>https://rec.github.io/recs/recovery/</loc>
       </url>
       <url>
         <loc>https://rec.github.io/recs/reference/recs/</loc>
@@ -53,6 +38,9 @@
       </url>
       <url>
         <loc>https://rec.github.io/recs/reference/recs/audio/live_waveform/</loc>
+      </url>
+      <url>
+        <loc>https://rec.github.io/recs/reference/recs/audio/meter/</loc>
       </url>
       <url>
         <loc>https://rec.github.io/recs/reference/recs/audio/playback/</loc>
@@ -241,6 +229,9 @@
         <loc>https://rec.github.io/recs/reference/recs/edit/composition_resources/</loc>
       </url>
       <url>
+        <loc>https://rec.github.io/recs/reference/recs/edit/generation/</loc>
+      </url>
+      <url>
         <loc>https://rec.github.io/recs/reference/recs/edit/graph/</loc>
       </url>
       <url>
@@ -302,9 +293,6 @@
       </url>
       <url>
         <loc>https://rec.github.io/recs/reference/recs/misc/</loc>
-      </url>
-      <url>
-        <loc>https://rec.github.io/recs/reference/recs/misc/counter/</loc>
       </url>
       <url>
         <loc>https://rec.github.io/recs/reference/recs/misc/file_list/</loc>
@@ -401,6 +389,9 @@
       </url>
       <url>
         <loc>https://rec.github.io/recs/reference/recs/recording/session_recovery/</loc>
+      </url>
+      <url>
+        <loc>https://rec.github.io/recs/reference/recs/recording/stereo_timeline/</loc>
       </url>
       <url>
         <loc>https://rec.github.io/recs/reference/recs/runtime/</loc>
@@ -511,10 +502,10 @@
         <loc>https://rec.github.io/recs/reference/recs/ui/table/</loc>
       </url>
       <url>
-        <loc>https://rec.github.io/recs/runtime-architecture/</loc>
+        <loc>https://rec.github.io/recs/session-directory/</loc>
       </url>
       <url>
-        <loc>https://rec.github.io/recs/session-directory/</loc>
+        <loc>https://rec.github.io/recs/stereo/</loc>
       </url>
       <url>
         <loc>https://rec.github.io/recs/track-handoff/</loc>

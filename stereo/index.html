@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -10,32 +12,34 @@
       
       
       
-        <link rel="canonical" href="https://rec.github.io/recs/audio-forwarding/">
+        <link rel="canonical" href="https://rec.github.io/recs/stereo/">
       
       
       
-        <link rel="prev" href="../arrangement-format/">
+      
+        <link rel="prev" href="../session-directory/">
       
       
-        <link rel="next" href="../configuration-units/">
+        <link rel="next" href="../track-handoff/">
       
       
         
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.0.73">
+      <meta name="generator" content="zensical-0.1.5">
     
     
       
-        <title>Live audio forwarding - recs</title>
+        <title>Review stereo pairs over time - recs</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="../assets/stylesheets/modern/main.4ab2de0c.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
       
       
 
@@ -106,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Live audio forwarding
+              Review stereo pairs over time
             
           </span>
         </div>
@@ -211,7 +215,111 @@
   <span class="md-ellipsis">
     
   
-  Audio arrangement scores
+  Make an edit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../control/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Control a running recorder
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recording/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Record your first session
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Recover an interrupted recording
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../session-directory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Find and check a session
 
     
   </span>
@@ -246,7 +354,7 @@
   <span class="md-ellipsis">
     
   
-  Live audio forwarding
+  Review stereo pairs over time
 
     
   </span>
@@ -263,7 +371,7 @@
   <span class="md-ellipsis">
     
   
-  Live audio forwarding
+  Review stereo pairs over time
 
     
   </span>
@@ -289,10 +397,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#control-api" class="md-nav__link">
+  <a href="#what-to-listen-for" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Control API
+        What to listen for
       </span>
     </span>
   </a>
@@ -300,32 +408,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#python-data-client" class="md-nav__link">
+  <a href="#other-reports" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Python data client
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#wire-version-1" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Wire version 1
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#privacy-failure-isolation-and-limits" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Privacy, failure isolation, and limits
+        Other reports
       </span>
     </span>
   </a>
@@ -347,240 +433,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../configuration-units/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Configuration Units
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../edit-resources/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Edit resource planning
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../glossary/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  recs Glossary
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../handover/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Handover
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../profiling/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Command-line profiling
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../recording-format/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Recording and sequence scores
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../recs_protocol/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  recs protocol
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../runtime-architecture/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Runtime Architecture
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../session-directory/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Session directory
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../track-handoff/" class="md-nav__link">
         
   
@@ -588,7 +440,7 @@
   <span class="md-ellipsis">
     
   
-  Aligned track handoff
+  Send aligned WAVs to an editor
 
     
   </span>
@@ -619,10 +471,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
-          <label class="md-nav__link" for="__nav_14" id="__nav_14_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
             
   
   
@@ -640,8 +492,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_14_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -697,7 +549,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -718,15 +570,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1" id="__nav_14_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1" id="__nav_9_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_14_1_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_9_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -789,6 +641,8 @@
       
         
       
+        
+      
     
     
     
@@ -797,7 +651,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_3" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -818,15 +672,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_3" id="__nav_14_1_3_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_3" id="__nav_9_1_3_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_3">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_3">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -979,6 +833,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/recs/audio/meter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  meter
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/recs/audio/playback/" class="md-nav__link">
         
   
@@ -1053,7 +934,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_4" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1074,15 +955,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_4" id="__nav_14_1_4_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_4" id="__nav_9_1_4_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_4">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1489,7 +1370,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_5" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1510,15 +1391,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_5" id="__nav_14_1_5_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_5" id="__nav_9_1_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_5_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_5">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -2158,7 +2039,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2179,15 +2060,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_6" id="__nav_14_1_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_6" id="__nav_9_1_6_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_6_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_6">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_6">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -2698,6 +2579,8 @@
       
         
       
+        
+      
     
     
     
@@ -2706,7 +2589,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2727,15 +2610,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_7" id="__nav_14_1_7_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_7" id="__nav_9_1_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_7_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_7">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -2950,6 +2833,33 @@
     
   
   composition_resources
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/recs/edit/generation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  generation
 
     
   </span>
@@ -3405,7 +3315,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_8" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3426,15 +3336,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_8" id="__nav_14_1_8_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_8" id="__nav_9_1_8_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_8_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_8">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_8">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -3577,8 +3487,6 @@
       
         
       
-        
-      
     
     
     
@@ -3587,7 +3495,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_9" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3608,15 +3516,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_9" id="__nav_14_1_9_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_9" id="__nav_9_1_9_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_9_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_9">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_9">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -3625,33 +3533,6 @@
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
               
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/recs/misc/counter/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  counter
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
                 
               
                 
@@ -3744,7 +3625,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_11" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3765,15 +3646,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_11" id="__nav_14_1_11_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_11" id="__nav_9_1_11_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_11_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_11">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_11_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_11">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -3937,6 +3818,8 @@
       
         
       
+        
+      
     
     
     
@@ -3945,7 +3828,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_12" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_12" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3966,15 +3849,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_12" id="__nav_14_1_12_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_12" id="__nav_9_1_12_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_12_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_12">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_12_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_12">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4660,6 +4543,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/recs/recording/stereo_timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  stereo_timeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -4742,7 +4652,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_13" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_13" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -4763,15 +4673,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_13" id="__nav_14_1_13_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_13" id="__nav_9_1_13_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_13_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_13">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_13_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_13">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -5530,7 +5440,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_14" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_14" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -5551,15 +5461,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_14" id="__nav_14_1_14_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_14" id="__nav_9_1_14_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_14_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_14">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_14_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_14">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -5853,10 +5763,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#control-api" class="md-nav__link">
+  <a href="#what-to-listen-for" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Control API
+        What to listen for
       </span>
     </span>
   </a>
@@ -5864,32 +5774,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#python-data-client" class="md-nav__link">
+  <a href="#other-reports" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Python data client
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#wire-version-1" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Wire version 1
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#privacy-failure-isolation-and-limits" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Privacy, failure isolation, and limits
+        Other reports
       </span>
     </span>
   </a>
@@ -5913,153 +5801,34 @@
                   
 
 
-<h1 id="live-audio-forwarding">Live audio forwarding<a class="headerlink" href="#live-audio-forwarding" title="Permanent link">&para;</a></h1>
-<p>recs can forward continuous input PCM to local consumers without opening the
-hardware a second time. Enable it at recorder startup with <code>--forward-audio</code>
-(configuration address <code>general.forward_audio</code>). It is disabled by default and
-is not a mutable runtime setting. Nothing automatically starts a broadcast.</p>
-<p>The tap precedes silence filtering and disk writing. Quiet input is forwarded;
-file flushes, session rollover, and disk recovery overlap do not replay audio to
-consumers. Forwarding and recording health are separate. Forwarding can continue
-while disk writing is suspended, provided the capture is still running.</p>
-<h2 id="control-api">Control API<a class="headerlink" href="#control-api" title="Permanent link">&para;</a></h2>
-<p>Use the existing public RPC endpoint and instance selection described in
-<a href="../recs_protocol/">recs protocol</a>. These commands are advertised by <code>capabilities</code>:</p>
-<table>
-<thead>
-<tr>
-<th>Command</th>
-<th>Parameters</th>
-<th>Result</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>subscribe_audio</code></td>
-<td><code>source</code>: exact source key; <code>channels</code>: ordered list of one or two distinct one-based physical channels</td>
-<td><code>{"type": "audio_subscribed", "instance": {...}, "subscription": {...}}</code></td>
-</tr>
-<tr>
-<td><code>unsubscribe_audio</code></td>
-<td><code>source</code>, <code>subscription_id</code></td>
-<td><code>{"type": "audio_unsubscribed", "stopped": true/false}</code></td>
-</tr>
-<tr>
-<td><code>audio_status</code></td>
-<td>None</td>
-<td><code>{"type": "audio_status_result", "enabled": bool, "paused": bool, "sources": [...]}</code></td>
-</tr>
-</tbody>
-</table>
-<p>Subscription does not open a device, change tracks, or unmute anything. The
-source must already be delivering audio. A physical channel need not be a saved
-recording track; requesting it is an explicit permission to hear that channel.
-The initial implementation supports one subscriber per source, eight active or
-pending subscriptions per recorder, and native sample rates up to 192 kHz.
-There is no mixing, resampling, file-source forwarding, or automatic source choice.</p>
-<p><code>subscription</code> contains <code>subscription_id</code>, <code>source</code>, <code>clock_id</code>, <code>instance_token</code>,
-<code>host</code> (always <code>127.0.0.1</code>), <code>port</code>, <code>sample_rate</code>, <code>channels</code>, <code>sample_format</code>
-(always <code>f32le</code>), <code>version</code> (1), <code>generation</code>, <code>expires_at</code>, and <code>secret</code>.
-Connect within five seconds. <code>expires_at</code> uses the local machine's monotonic
-clock, not a Unix timestamp. The secret is a signed, single-use capability for
-that exact instance, capture, selection, and generation. It is not the capture's
-signing key. Do not log the reply, put it on a command line, or save it to disk.</p>
-<p>Errors use the existing RPC error shape and <code>rpc.Client.call()</code> raises
-<code>ConnectionError</code>. Busy, paused, muted, unavailable, invalid-channel, expired,
-and resource-limited conditions must not be treated as successful subscriptions.
-Unknown/already-removed subscription IDs return <code>stopped: false</code>; cancellation
-never stops recording or a different subscription. A new capture requires a new
-negotiation and clock ID. Session/track naming changes do not.</p>
-<p><code>audio_status</code> never contains the secret or signing key. Per-source status
-includes state, selected channels/subscription ID, clock, sample rate, approximate
-sent/dropped frame counts, retained mailbox bytes, last-send monotonic nanoseconds,
-last forwarding error, <code>recording_enabled</code>, and <code>muted</code>. <code>recording_enabled</code>
-describes the runtime writing gate, not a guarantee that bytes are durable on disk.
-Display disk/recording errors alongside it. Health counters are sampled across
-processes, not an atomic recording journal.</p>
-<h2 id="python-data-client">Python data client<a class="headerlink" href="#python-data-client" title="Permanent link">&para;</a></h2>
-<p><code>recs.base.audio_stream</code> imports no recorder, device, GUI, or sounddevice code.
-After obtaining the control reply, use:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">recs.base.audio_stream</span><span class="w"> </span><span class="kn">import</span> <span class="n">AudioClient</span><span class="p">,</span> <span class="n">AudioSubscription</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">subscription</span> <span class="o">=</span> <span class="n">AudioSubscription</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">reply</span><span class="p">[</span><span class="s1">'subscription'</span><span class="p">])</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">with</span> <span class="n">AudioClient</span><span class="p">(</span><span class="n">subscription</span><span class="p">)</span> <span class="k">as</span> <span class="n">audio</span><span class="p">:</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="n">header</span><span class="p">,</span> <span class="n">pcm</span> <span class="o">=</span> <span class="n">audio</span><span class="o">.</span><span class="n">receive</span><span class="p">()</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="c1"># pcm is interleaved float32 little-endian in subscription.channels order.</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="c1"># Feed it at subscription.sample_rate, not an assumed 48000 Hz.</span>
+<h1 id="review-stereo-pairs-over-time">Review stereo pairs over time<a class="headerlink" href="#review-stereo-pairs-over-time" title="Permanent link">&para;</a></h1>
+<p>Use the <a href="../session-directory/">session directory</a> as <code>SESSION</code>.
+The default report shows markers and sustained changes in about 100 lines.</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>recs<span class="w"> </span>session<span class="w"> </span>quality<span class="w"> </span>SESSION
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>recs<span class="w"> </span>session<span class="w"> </span>quality<span class="w"> </span>SESSION<span class="w"> </span>--html<span class="w"> </span>&gt;<span class="w"> </span>timeline.html
 </span></code></pre></div>
-<p>The client closes on incomplete, invalid, stale, or timed-out reads. EOF means
-the subscription ended; partial frames must never be reused for a new connection.
-Consumers own reconnection, broadcast continuity, resampling, and encoder queues.
-Do not let an encoder prevent the consumer from keeping up with live input.</p>
-<h2 id="wire-version-1">Wire version 1<a class="headerlink" href="#wire-version-1" title="Permanent link">&para;</a></h2>
-<p>Each packet has two unsigned big-endian 32-bit lengths (UTF-8 JSON header bytes,
-PCM payload bytes), followed by the header and payload. Headers are limited to
-4096 bytes and payloads to 262144 bytes, checked before reading/allocating them.
-JSON is metadata only; samples are binary, never base64 or pickle.</p>
-<p>The first client header is <code>{"type": "hello", "subscription": {...}}</code>, with no
-payload. The server replies <code>{"type": "ready", "clock_id": "..."}</code>, with no
-payload, or closes the connection. Neither side changes the negotiated format.
-Unknown/default header fields are handled by the provided Pydantic models;
-fields equal to model defaults may be omitted on the wire.</p>
-<p>Audio headers have <code>type: "audio"</code>, <code>clock_id</code>, zero-based packet <code>sequence</code>,
-<code>start_frame</code>, <code>frames</code>, capture <code>timestamp</code> in wall-clock seconds, <code>offered_at</code>
-in local monotonic seconds, and optional <code>input_status</code>. Payload length must be
-<code>frames * len(channels) * 4</code>. Packets contain at most about 20 ms of audio.</p>
-<p>Frame intervals are half-open and source/capture relative, matching recording
-ingress, not file offsets. Sequence numbers count delivered packets. A jump in
-<code>start_frame</code> after the preceding packet's end indicates a known gap; the first
-packet simply begins at the live edge. <code>input_status</code> can report PortAudio
-overflow with unknown loss length. Do not invent an exact duration or infer
-cross-device clock synchronization. Subscription termination is EOF; query
-<code>audio_status</code> to distinguish pause/mute, stopped capture, and forwarding errors.</p>
-<h2 id="privacy-failure-isolation-and-limits">Privacy, failure isolation, and limits<a class="headerlink" href="#privacy-failure-isolation-and-limits" title="Permanent link">&para;</a></h2>
+<p>Open <code>timeline.html</code> in a browser. Select a marker or change to zoom in.
+Hover over a lane to see left and right levels and correlation. The HTML
+report keeps changes that did not fit in the text report.</p>
+<h2 id="what-to-listen-for">What to listen for<a class="headerlink" href="#what-to-listen-for" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Pause closes forwarding and capture. Configured machine mic mute excludes the
-  source and rejects subscriptions. While connected, the forwarding worker also
-  checks the saved machine mute about every 200 ms, including when audio is idle.
-  A newly saved mute or unreadable/malformed mute configuration closes forwarding
-  without requiring a recorder configuration reload. This does not add live
-  reconfiguration of recording itself. Consumers must flush their own buffers on
-  EOF and retain their own broadcast mute. Already-sent audio cannot be recalled.</li>
-<li>Only loopback TCP is exposed. Capability delivery uses the existing local
-  control channel, not the private GUI protocol. On POSIX, subscription requires
-  that the control socket and its directory belong to the current user and are
-  not writable by other users. Windows uses the existing named-pipe control
-  security. Administrative/same-user processes are trusted, not isolated by this
-  feature. Cross-platform ACL and physical-device acceptance still need testing
-  on their actual target systems.</li>
-<li>Capture offers an existing owned array reference with a non-waiting mailbox
-  lock. No network, JSON, channel conversion, or extra full input-array copy is
-  performed in the callback. The worker converts only the requested channels.
-  With no subscription there is no retained forwarding audio or PCM conversion;
-  an enabled source still has an idle worker/listener and capture-progress counters.</li>
-<li>The mailbox is limited to 100 ms, 1 MiB of native input arrays, and 128 blocks.
-  Oversize callback blocks are dropped rather than increasing the budget;
-  negotiation rejects an already-observed oversize block configuration. Keep
-  recording's buffer independent. Under its existing memory-reserve policy,
-  neither path retains a new block.</li>
-<li>The worker may additionally hold one in-flight native block, selected PCM, and
-  one wire packet. At the maximum supported rate/channels this is less than
-  about 2.5 MiB of forwarding-owned audio per subscriber, excluding object and OS
-  overhead. Eight subscriptions bound this to about 20 MiB. Requested socket
-  buffers are 64 KiB send and 4 KiB receive; the OS can adjust those sizes.</li>
-<li>Old complete unsent blocks are discarded, not accumulated. Sending has a total
-  deadline of 250 ms from mailbox offer. A failed/partial send closes that
-  subscriber, not recording. The client also rejects packets older than 250 ms,
-  including bytes that spent too long in kernel buffers. The target is not a
-  hard-real-time or end-to-end broadcast latency guarantee.</li>
-<li>Handshakes have a 200 ms read deadline and are rate-limited to 20 attempts per
-  second per source. Setup/allocation/worker failures disable forwarding only.
-  A failed worker is reported in status; it is not silently restarted by opening
-  another hardware stream. Shutdown abandons stale audio, closes sockets, and
-  uses a bounded worker join. Actual capture stalls and clock failures remain
-  detectable, including while disk writing is suspended.</li>
+<li><strong>Left only or right only</strong> can mean one microphone was recorded as a pair.</li>
+<li><strong>Weak correlation</strong> can indicate separate performers or intentional hard panning.</li>
+<li><strong>Strong negative correlation</strong> can indicate reversed polarity. Listen in mono
+  before combining the channels.</li>
 </ul>
-<p>streamO integration and its agreed silence/reconnect/outage policy are not yet
-implemented here. See <a href="https://github.com/rec/recs/blob/main/plan/audio-forwarding.md">remaining work</a>. No service
-deployment or hardware validation is implied by the automated tests.</p>
+<p>Check each interval before splitting a pair. A different performer may have
+used the same input later. Compare times within one capture clock. Suppressed
+silence and missing audio have different patterns.</p>
+<h2 id="other-reports">Other reports<a class="headerlink" href="#other-reports" title="Permanent link">&para;</a></h2>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>recs<span class="w"> </span>session<span class="w"> </span>quality<span class="w"> </span>SESSION<span class="w"> </span>--json
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>recs<span class="w"> </span>session<span class="w"> </span>quality<span class="w"> </span>SESSION<span class="w"> </span>--no-timeline
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>recs<span class="w"> </span>session<span class="w"> </span>quality<span class="w"> </span>SESSION<span class="w"> </span>--analyze-audio<span class="w"> </span>--json
+</span></code></pre></div>
+<p>Use JSON for every timeline window. Use <code>--no-timeline</code> for gaps and
+unfinished files without scanning audio. Fragment analysis checks levels
+and correlation for the first 60 seconds of each fragment by default.
+Add <code>--analysis.coherence</code> to the last command for a frequency breakdown.</p>
 
 
 
@@ -6115,10 +5884,11 @@ deployment or hardware validation is implied by the automated tests.</p>
       
         
         
-      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["navigation.indexes","content.code.copy"],"redirect":null,"search":"../assets/javascripts/workers/search.c47bb847.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["navigation.indexes","content.code.copy"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../assets/javascripts/bundle.77dd0ce9.min.js"></script>
+      <script src="../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
       
     
   </body>

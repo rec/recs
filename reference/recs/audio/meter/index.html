@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -10,32 +12,34 @@
       
       
       
-        <link rel="canonical" href="https://rec.github.io/recs/runtime-architecture/">
+        <link rel="canonical" href="https://rec.github.io/recs/reference/recs/audio/meter/">
       
       
       
-        <link rel="prev" href="../recs_protocol/">
+      
+        <link rel="prev" href="../live_waveform/">
       
       
-        <link rel="next" href="../session-directory/">
+        <link rel="next" href="../playback/">
       
       
         
       
       
-      <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.0.73">
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.5">
     
     
       
-        <title>Runtime Architecture - recs</title>
+        <title>meter - recs</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="../assets/stylesheets/modern/main.4ab2de0c.min.css">
+      <link rel="stylesheet" href="../../../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
       
       
 
@@ -54,7 +58,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -85,7 +89,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./.." title="recs" class="md-header__button md-logo" aria-label="recs" data-md-component="logo">
+    <a href="../../../.." title="recs" class="md-header__button md-logo" aria-label="recs" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -106,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Runtime Architecture
+              meter
             
           </span>
         </div>
@@ -160,7 +164,7 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./.." title="recs" class="md-nav__button md-logo" aria-label="recs" data-md-component="logo">
+    <a href="../../../.." title="recs" class="md-nav__button md-logo" aria-label="recs" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -178,7 +182,7 @@
   
   
     <li class="md-nav__item">
-      <a href="./.." class="md-nav__link">
+      <a href="../../../.." class="md-nav__link">
         
   
   
@@ -204,14 +208,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../arrangement-format/" class="md-nav__link">
+      <a href="../../../../arrangement-format/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Audio arrangement scores
+  Make an edit
 
     
   </span>
@@ -230,14 +234,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../audio-forwarding/" class="md-nav__link">
+      <a href="../../../../control/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Live audio forwarding
+  Control a running recorder
 
     
   </span>
@@ -256,14 +260,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../configuration-units/" class="md-nav__link">
+      <a href="../../../../recording/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Configuration Units
+  Record your first session
 
     
   </span>
@@ -282,14 +286,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../edit-resources/" class="md-nav__link">
+      <a href="../../../../recovery/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Edit resource planning
+  Recover an interrupted recording
 
     
   </span>
@@ -308,14 +312,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../glossary/" class="md-nav__link">
+      <a href="../../../../session-directory/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  recs Glossary
+  Find and check a session
 
     
   </span>
@@ -334,14 +338,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../handover/" class="md-nav__link">
+      <a href="../../../../stereo/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Handover
+  Review stereo pairs over time
 
     
   </span>
@@ -360,66 +364,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../profiling/" class="md-nav__link">
+      <a href="../../../../track-handoff/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Command-line profiling
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../recording-format/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Recording and sequence scores
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../recs_protocol/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  recs protocol
+  Send aligned WAVs to an editor
 
     
   </span>
@@ -439,239 +391,6 @@
   
   
   
-    <li class="md-nav__item md-nav__item--active">
-      
-      
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Runtime Architecture
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="././" class="md-nav__link md-nav__link--active">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Runtime Architecture
-
-    
-  </span>
-  
-  
-
-      </a>
-      
-        
-
-
-<nav class="md-nav md-nav--secondary" aria-label="On this page">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      On this page
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Overview
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#package-ownership" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Package ownership
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#osc-recording" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        OSC recording
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#main-loop-order" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Main loop order
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#emergency-first-draining" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Emergency-first draining
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#parent-and-child-source-protocol" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Parent and child source protocol
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#disk-switch-lifecycle" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Disk switch lifecycle
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#gui-and-external-ipc-flow" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        GUI and external IPC flow
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#record-ownership" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Record ownership
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#current-limits" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Current limits
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../session-directory/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Session directory
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../track-handoff/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Aligned track handoff
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
     
     
       
@@ -681,14 +400,14 @@
     
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" checked>
         
           
-          <label class="md-nav__link" for="__nav_14" id="__nav_14_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
             
   
   
@@ -706,8 +425,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_14_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_9">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -720,6 +439,8 @@
                   
   
   
+    
+  
   
   
     
@@ -759,15 +480,15 @@
     
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/" class="md-nav__link ">
+            <a href="../../" class="md-nav__link ">
               
   
   
@@ -784,15 +505,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1" id="__nav_14_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1" id="__nav_9_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_14_1_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_9_1_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_9_1">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -810,7 +531,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/__main__/" class="md-nav__link">
+      <a href="../../__main__/" class="md-nav__link">
         
   
   
@@ -834,6 +555,8 @@
                   
   
   
+    
+  
   
   
     
@@ -855,19 +578,21 @@
       
         
       
+        
+      
     
     
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_3" checked>
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/audio/" class="md-nav__link ">
+            <a href="../" class="md-nav__link ">
               
   
   
@@ -884,15 +609,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_3" id="__nav_14_1_3_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_3" id="__nav_9_1_3_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_3">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_9_1_3">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -910,7 +635,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/audio/block/" class="md-nav__link">
+      <a href="../block/" class="md-nav__link">
         
   
   
@@ -937,7 +662,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/audio/channel_writer/" class="md-nav__link">
+      <a href="../channel_writer/" class="md-nav__link">
         
   
   
@@ -964,7 +689,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/audio/file_opener/" class="md-nav__link">
+      <a href="../file_opener/" class="md-nav__link">
         
   
   
@@ -991,7 +716,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/audio/header_size/" class="md-nav__link">
+      <a href="../header_size/" class="md-nav__link">
         
   
   
@@ -1018,7 +743,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/audio/live_waveform/" class="md-nav__link">
+      <a href="../live_waveform/" class="md-nav__link">
         
   
   
@@ -1042,10 +767,174 @@
                   
   
   
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  meter
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  meter
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#recs.audio.meter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        meter
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        VolumeMeter
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="VolumeMeter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.window_frames" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        window_frames
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.blocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        blocks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.frames" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        frames
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.total" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        total
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.accumulate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        accumulate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.mean" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        mean
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/audio/playback/" class="md-nav__link">
+      <a href="../playback/" class="md-nav__link">
         
   
   
@@ -1119,11 +1008,11 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_4" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/base/" class="md-nav__link ">
+            <a href="../../base/" class="md-nav__link ">
               
   
   
@@ -1140,15 +1029,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_4" id="__nav_14_1_4_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_4" id="__nav_9_1_4_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_4">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1166,7 +1055,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/app_command/" class="md-nav__link">
+      <a href="../../base/app_command/" class="md-nav__link">
         
   
   
@@ -1193,7 +1082,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/audio_stream/" class="md-nav__link">
+      <a href="../../base/audio_stream/" class="md-nav__link">
         
   
   
@@ -1220,7 +1109,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/errors/" class="md-nav__link">
+      <a href="../../base/errors/" class="md-nav__link">
         
   
   
@@ -1247,7 +1136,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/memory/" class="md-nav__link">
+      <a href="../../base/memory/" class="md-nav__link">
         
   
   
@@ -1274,7 +1163,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/prefix_dict/" class="md-nav__link">
+      <a href="../../base/prefix_dict/" class="md-nav__link">
         
   
   
@@ -1301,7 +1190,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/pyproject/" class="md-nav__link">
+      <a href="../../base/pyproject/" class="md-nav__link">
         
   
   
@@ -1328,7 +1217,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/signals/" class="md-nav__link">
+      <a href="../../base/signals/" class="md-nav__link">
         
   
   
@@ -1355,7 +1244,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/state/" class="md-nav__link">
+      <a href="../../base/state/" class="md-nav__link">
         
   
   
@@ -1382,7 +1271,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/times/" class="md-nav__link">
+      <a href="../../base/times/" class="md-nav__link">
         
   
   
@@ -1409,7 +1298,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/type_conversions/" class="md-nav__link">
+      <a href="../../base/type_conversions/" class="md-nav__link">
         
   
   
@@ -1436,7 +1325,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/types/" class="md-nav__link">
+      <a href="../../base/types/" class="md-nav__link">
         
   
   
@@ -1463,7 +1352,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/base/waveform/" class="md-nav__link">
+      <a href="../../base/waveform/" class="md-nav__link">
         
   
   
@@ -1555,11 +1444,11 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_5" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/cfg/" class="md-nav__link ">
+            <a href="../../cfg/" class="md-nav__link ">
               
   
   
@@ -1576,15 +1465,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_5" id="__nav_14_1_5_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_5" id="__nav_9_1_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_5_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_5">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1602,7 +1491,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/aliases/" class="md-nav__link">
+      <a href="../../cfg/aliases/" class="md-nav__link">
         
   
   
@@ -1629,7 +1518,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/cfg/" class="md-nav__link">
+      <a href="../../cfg/cfg/" class="md-nav__link">
         
   
   
@@ -1656,7 +1545,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/cli/" class="md-nav__link">
+      <a href="../../cfg/cli/" class="md-nav__link">
         
   
   
@@ -1683,7 +1572,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/cli_metadata/" class="md-nav__link">
+      <a href="../../cfg/cli_metadata/" class="md-nav__link">
         
   
   
@@ -1710,7 +1599,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/device/" class="md-nav__link">
+      <a href="../../cfg/device/" class="md-nav__link">
         
   
   
@@ -1737,7 +1626,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/disk_threshold/" class="md-nav__link">
+      <a href="../../cfg/disk_threshold/" class="md-nav__link">
         
   
   
@@ -1764,7 +1653,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/file_source/" class="md-nav__link">
+      <a href="../../cfg/file_source/" class="md-nav__link">
         
   
   
@@ -1791,7 +1680,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/hash_cmp/" class="md-nav__link">
+      <a href="../../cfg/hash_cmp/" class="md-nav__link">
         
   
   
@@ -1818,7 +1707,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/metadata/" class="md-nav__link">
+      <a href="../../cfg/metadata/" class="md-nav__link">
         
   
   
@@ -1845,7 +1734,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/mic_mute/" class="md-nav__link">
+      <a href="../../cfg/mic_mute/" class="md-nav__link">
         
   
   
@@ -1872,7 +1761,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/path_pattern/" class="md-nav__link">
+      <a href="../../cfg/path_pattern/" class="md-nav__link">
         
   
   
@@ -1899,7 +1788,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/profile_devices/" class="md-nav__link">
+      <a href="../../cfg/profile_devices/" class="md-nav__link">
         
   
   
@@ -1926,7 +1815,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/profiling/" class="md-nav__link">
+      <a href="../../cfg/profiling/" class="md-nav__link">
         
   
   
@@ -1953,7 +1842,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/projects/" class="md-nav__link">
+      <a href="../../cfg/projects/" class="md-nav__link">
         
   
   
@@ -1980,7 +1869,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/run_cli/" class="md-nav__link">
+      <a href="../../cfg/run_cli/" class="md-nav__link">
         
   
   
@@ -2007,7 +1896,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/sections/" class="md-nav__link">
+      <a href="../../cfg/sections/" class="md-nav__link">
         
   
   
@@ -2034,7 +1923,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/settings/" class="md-nav__link">
+      <a href="../../cfg/settings/" class="md-nav__link">
         
   
   
@@ -2061,7 +1950,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/source/" class="md-nav__link">
+      <a href="../../cfg/source/" class="md-nav__link">
         
   
   
@@ -2088,7 +1977,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/time_settings/" class="md-nav__link">
+      <a href="../../cfg/time_settings/" class="md-nav__link">
         
   
   
@@ -2115,7 +2004,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/track/" class="md-nav__link">
+      <a href="../../cfg/track/" class="md-nav__link">
         
   
   
@@ -2142,7 +2031,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/cfg/track_names/" class="md-nav__link">
+      <a href="../../cfg/track_names/" class="md-nav__link">
         
   
   
@@ -2224,11 +2113,11 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_6" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/daemon/" class="md-nav__link ">
+            <a href="../../daemon/" class="md-nav__link ">
               
   
   
@@ -2245,15 +2134,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_6" id="__nav_14_1_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_6" id="__nav_9_1_6_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_6_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_6">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_6">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -2271,7 +2160,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/cli/" class="md-nav__link">
+      <a href="../../daemon/cli/" class="md-nav__link">
         
   
   
@@ -2298,7 +2187,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/control_cli/" class="md-nav__link">
+      <a href="../../daemon/control_cli/" class="md-nav__link">
         
   
   
@@ -2325,7 +2214,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/controllers/" class="md-nav__link">
+      <a href="../../daemon/controllers/" class="md-nav__link">
         
   
   
@@ -2352,7 +2241,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/external_ipc/" class="md-nav__link">
+      <a href="../../daemon/external_ipc/" class="md-nav__link">
         
   
   
@@ -2379,7 +2268,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/gui_backend/" class="md-nav__link">
+      <a href="../../daemon/gui_backend/" class="md-nav__link">
         
   
   
@@ -2406,7 +2295,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/gui_ipc/" class="md-nav__link">
+      <a href="../../daemon/gui_ipc/" class="md-nav__link">
         
   
   
@@ -2433,7 +2322,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/gui_protocol/" class="md-nav__link">
+      <a href="../../daemon/gui_protocol/" class="md-nav__link">
         
   
   
@@ -2460,7 +2349,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/instances/" class="md-nav__link">
+      <a href="../../daemon/instances/" class="md-nav__link">
         
   
   
@@ -2487,7 +2376,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/listening/" class="md-nav__link">
+      <a href="../../daemon/listening/" class="md-nav__link">
         
   
   
@@ -2514,7 +2403,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/models/" class="md-nav__link">
+      <a href="../../daemon/models/" class="md-nav__link">
         
   
   
@@ -2541,7 +2430,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/paths/" class="md-nav__link">
+      <a href="../../daemon/paths/" class="md-nav__link">
         
   
   
@@ -2568,7 +2457,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/preflight/" class="md-nav__link">
+      <a href="../../daemon/preflight/" class="md-nav__link">
         
   
   
@@ -2595,7 +2484,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/renderers/" class="md-nav__link">
+      <a href="../../daemon/renderers/" class="md-nav__link">
         
   
   
@@ -2622,7 +2511,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/root_user/" class="md-nav__link">
+      <a href="../../daemon/root_user/" class="md-nav__link">
         
   
   
@@ -2649,7 +2538,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/spec/" class="md-nav__link">
+      <a href="../../daemon/spec/" class="md-nav__link">
         
   
   
@@ -2676,7 +2565,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/daemon/watch/" class="md-nav__link">
+      <a href="../../daemon/watch/" class="md-nav__link">
         
   
   
@@ -2764,6 +2653,8 @@
       
         
       
+        
+      
     
     
     
@@ -2772,11 +2663,11 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_7" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/edit/" class="md-nav__link ">
+            <a href="../../edit/" class="md-nav__link ">
               
   
   
@@ -2793,15 +2684,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_7" id="__nav_14_1_7_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_7" id="__nav_9_1_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_7_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_7">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -2819,7 +2710,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/autocalibrate/" class="md-nav__link">
+      <a href="../../edit/autocalibrate/" class="md-nav__link">
         
   
   
@@ -2846,7 +2737,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/automation/" class="md-nav__link">
+      <a href="../../edit/automation/" class="md-nav__link">
         
   
   
@@ -2873,7 +2764,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/calibration_analysis/" class="md-nav__link">
+      <a href="../../edit/calibration_analysis/" class="md-nav__link">
         
   
   
@@ -2900,7 +2791,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/calibration_schema/" class="md-nav__link">
+      <a href="../../edit/calibration_schema/" class="md-nav__link">
         
   
   
@@ -2927,7 +2818,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/cli/" class="md-nav__link">
+      <a href="../../edit/cli/" class="md-nav__link">
         
   
   
@@ -2954,7 +2845,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/commands/" class="md-nav__link">
+      <a href="../../edit/commands/" class="md-nav__link">
         
   
   
@@ -2981,7 +2872,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/composition/" class="md-nav__link">
+      <a href="../../edit/composition/" class="md-nav__link">
         
   
   
@@ -3008,7 +2899,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/composition_resources/" class="md-nav__link">
+      <a href="../../edit/composition_resources/" class="md-nav__link">
         
   
   
@@ -3035,7 +2926,34 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/graph/" class="md-nav__link">
+      <a href="../../edit/generation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  generation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../edit/graph/" class="md-nav__link">
         
   
   
@@ -3062,7 +2980,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/inputs/" class="md-nav__link">
+      <a href="../../edit/inputs/" class="md-nav__link">
         
   
   
@@ -3089,7 +3007,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/marker_extract/" class="md-nav__link">
+      <a href="../../edit/marker_extract/" class="md-nav__link">
         
   
   
@@ -3116,7 +3034,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/materialized/" class="md-nav__link">
+      <a href="../../edit/materialized/" class="md-nav__link">
         
   
   
@@ -3143,7 +3061,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/nested/" class="md-nav__link">
+      <a href="../../edit/nested/" class="md-nav__link">
         
   
   
@@ -3170,7 +3088,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/options/" class="md-nav__link">
+      <a href="../../edit/options/" class="md-nav__link">
         
   
   
@@ -3197,7 +3115,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/output/" class="md-nav__link">
+      <a href="../../edit/output/" class="md-nav__link">
         
   
   
@@ -3224,7 +3142,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/record/" class="md-nav__link">
+      <a href="../../edit/record/" class="md-nav__link">
         
   
   
@@ -3251,7 +3169,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/render/" class="md-nav__link">
+      <a href="../../edit/render/" class="md-nav__link">
         
   
   
@@ -3278,7 +3196,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/resources/" class="md-nav__link">
+      <a href="../../edit/resources/" class="md-nav__link">
         
   
   
@@ -3305,7 +3223,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/schema/" class="md-nav__link">
+      <a href="../../edit/schema/" class="md-nav__link">
         
   
   
@@ -3332,7 +3250,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/session/" class="md-nav__link">
+      <a href="../../edit/session/" class="md-nav__link">
         
   
   
@@ -3359,7 +3277,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/track_edit/" class="md-nav__link">
+      <a href="../../edit/track_edit/" class="md-nav__link">
         
   
   
@@ -3386,7 +3304,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/track_handoff/" class="md-nav__link">
+      <a href="../../edit/track_handoff/" class="md-nav__link">
         
   
   
@@ -3413,7 +3331,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/edit/workspace/" class="md-nav__link">
+      <a href="../../edit/workspace/" class="md-nav__link">
         
   
   
@@ -3471,11 +3389,11 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_8" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/midi/" class="md-nav__link ">
+            <a href="../../midi/" class="md-nav__link ">
               
   
   
@@ -3492,15 +3410,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_8" id="__nav_14_1_8_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_8" id="__nav_9_1_8_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_8_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_8">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_8">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -3518,7 +3436,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/midi/device/" class="md-nav__link">
+      <a href="../../midi/device/" class="md-nav__link">
         
   
   
@@ -3545,7 +3463,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/midi/export/" class="md-nav__link">
+      <a href="../../midi/export/" class="md-nav__link">
         
   
   
@@ -3572,7 +3490,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/midi/recorder/" class="md-nav__link">
+      <a href="../../midi/recorder/" class="md-nav__link">
         
   
   
@@ -3599,7 +3517,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/midi/writer/" class="md-nav__link">
+      <a href="../../midi/writer/" class="md-nav__link">
         
   
   
@@ -3643,8 +3561,6 @@
       
         
       
-        
-      
     
     
     
@@ -3653,11 +3569,11 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_9" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/misc/" class="md-nav__link ">
+            <a href="../../misc/" class="md-nav__link ">
               
   
   
@@ -3674,15 +3590,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_9" id="__nav_14_1_9_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_9" id="__nav_9_1_9_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_9_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_9">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_9">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -3700,34 +3616,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/misc/counter/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  counter
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/recs/misc/file_list/" class="md-nav__link">
+      <a href="../../misc/file_list/" class="md-nav__link">
         
   
   
@@ -3763,7 +3652,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/musicians/" class="md-nav__link">
+      <a href="../../musicians/" class="md-nav__link">
         
   
   
@@ -3810,11 +3699,11 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_11" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/osc/" class="md-nav__link ">
+            <a href="../../osc/" class="md-nav__link ">
               
   
   
@@ -3831,15 +3720,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_11" id="__nav_14_1_11_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_11" id="__nav_9_1_11_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_11_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_11">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_11_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_11">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -3857,7 +3746,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/osc/codec/" class="md-nav__link">
+      <a href="../../osc/codec/" class="md-nav__link">
         
   
   
@@ -3884,7 +3773,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/osc/config/" class="md-nav__link">
+      <a href="../../osc/config/" class="md-nav__link">
         
   
   
@@ -3911,7 +3800,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/osc/recorder/" class="md-nav__link">
+      <a href="../../osc/recorder/" class="md-nav__link">
         
   
   
@@ -4003,6 +3892,8 @@
       
         
       
+        
+      
     
     
     
@@ -4011,11 +3902,11 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_12" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_12" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/recording/" class="md-nav__link ">
+            <a href="../../recording/" class="md-nav__link ">
               
   
   
@@ -4032,15 +3923,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_12" id="__nav_14_1_12_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_12" id="__nav_9_1_12_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_12_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_12">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_12_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_12">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4058,7 +3949,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/asset_policy/" class="md-nav__link">
+      <a href="../../recording/asset_policy/" class="md-nav__link">
         
   
   
@@ -4085,7 +3976,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/asset_resolver/" class="md-nav__link">
+      <a href="../../recording/asset_resolver/" class="md-nav__link">
         
   
   
@@ -4112,7 +4003,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/audio_quality/" class="md-nav__link">
+      <a href="../../recording/audio_quality/" class="md-nav__link">
         
   
   
@@ -4139,7 +4030,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/baccy_import/" class="md-nav__link">
+      <a href="../../recording/baccy_import/" class="md-nav__link">
         
   
   
@@ -4166,7 +4057,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/capture_events/" class="md-nav__link">
+      <a href="../../recording/capture_events/" class="md-nav__link">
         
   
   
@@ -4193,7 +4084,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/events/" class="md-nav__link">
+      <a href="../../recording/events/" class="md-nav__link">
         
   
   
@@ -4220,7 +4111,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/files/" class="md-nav__link">
+      <a href="../../recording/files/" class="md-nav__link">
         
   
   
@@ -4247,7 +4138,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/finalize/" class="md-nav__link">
+      <a href="../../recording/finalize/" class="md-nav__link">
         
   
   
@@ -4274,7 +4165,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/legacy/" class="md-nav__link">
+      <a href="../../recording/legacy/" class="md-nav__link">
         
   
   
@@ -4301,7 +4192,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/legacy_finalize/" class="md-nav__link">
+      <a href="../../recording/legacy_finalize/" class="md-nav__link">
         
   
   
@@ -4328,7 +4219,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/losses/" class="md-nav__link">
+      <a href="../../recording/losses/" class="md-nav__link">
         
   
   
@@ -4355,7 +4246,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/markers/" class="md-nav__link">
+      <a href="../../recording/markers/" class="md-nav__link">
         
   
   
@@ -4382,7 +4273,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/migrate/" class="md-nav__link">
+      <a href="../../recording/migrate/" class="md-nav__link">
         
   
   
@@ -4409,7 +4300,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/offset/" class="md-nav__link">
+      <a href="../../recording/offset/" class="md-nav__link">
         
   
   
@@ -4436,7 +4327,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/read/" class="md-nav__link">
+      <a href="../../recording/read/" class="md-nav__link">
         
   
   
@@ -4463,7 +4354,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/recording_paths/" class="md-nav__link">
+      <a href="../../recording/recording_paths/" class="md-nav__link">
         
   
   
@@ -4490,7 +4381,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/recording_session/" class="md-nav__link">
+      <a href="../../recording/recording_session/" class="md-nav__link">
         
   
   
@@ -4517,7 +4408,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/recovery_report/" class="md-nav__link">
+      <a href="../../recording/recovery_report/" class="md-nav__link">
         
   
   
@@ -4544,7 +4435,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/session_browser/" class="md-nav__link">
+      <a href="../../recording/session_browser/" class="md-nav__link">
         
   
   
@@ -4571,7 +4462,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/session_explain/" class="md-nav__link">
+      <a href="../../recording/session_explain/" class="md-nav__link">
         
   
   
@@ -4598,7 +4489,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/session_export/" class="md-nav__link">
+      <a href="../../recording/session_export/" class="md-nav__link">
         
   
   
@@ -4625,7 +4516,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/session_quality/" class="md-nav__link">
+      <a href="../../recording/session_quality/" class="md-nav__link">
         
   
   
@@ -4652,7 +4543,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/session_record/" class="md-nav__link">
+      <a href="../../recording/session_record/" class="md-nav__link">
         
   
   
@@ -4679,7 +4570,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/session_record_check/" class="md-nav__link">
+      <a href="../../recording/session_record_check/" class="md-nav__link">
         
   
   
@@ -4706,7 +4597,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/recording/session_recovery/" class="md-nav__link">
+      <a href="../../recording/session_recovery/" class="md-nav__link">
         
   
   
@@ -4714,6 +4605,33 @@
     
   
   session_recovery
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recording/stereo_timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  stereo_timeline
 
     
   </span>
@@ -4808,11 +4726,11 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_13" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_13" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/runtime/" class="md-nav__link ">
+            <a href="../../runtime/" class="md-nav__link ">
               
   
   
@@ -4829,15 +4747,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_13" id="__nav_14_1_13_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_13" id="__nav_9_1_13_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_13_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_13">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_13_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_13">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4855,7 +4773,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/audio_forwarding/" class="md-nav__link">
+      <a href="../../runtime/audio_forwarding/" class="md-nav__link">
         
   
   
@@ -4882,7 +4800,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/audio_source/" class="md-nav__link">
+      <a href="../../runtime/audio_source/" class="md-nav__link">
         
   
   
@@ -4909,7 +4827,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/calibration/" class="md-nav__link">
+      <a href="../../runtime/calibration/" class="md-nav__link">
         
   
   
@@ -4936,7 +4854,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/capture_windows/" class="md-nav__link">
+      <a href="../../runtime/capture_windows/" class="md-nav__link">
         
   
   
@@ -4963,7 +4881,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/card_replacement/" class="md-nav__link">
+      <a href="../../runtime/card_replacement/" class="md-nav__link">
         
   
   
@@ -4990,7 +4908,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/device_lifecycle/" class="md-nav__link">
+      <a href="../../runtime/device_lifecycle/" class="md-nav__link">
         
   
   
@@ -5017,7 +4935,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/device_poller/" class="md-nav__link">
+      <a href="../../runtime/device_poller/" class="md-nav__link">
         
   
   
@@ -5044,7 +4962,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/disk_space/" class="md-nav__link">
+      <a href="../../runtime/disk_space/" class="md-nav__link">
         
   
   
@@ -5071,7 +4989,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/disk_space_controller/" class="md-nav__link">
+      <a href="../../runtime/disk_space_controller/" class="md-nav__link">
         
   
   
@@ -5098,7 +5016,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/disk_space_policy/" class="md-nav__link">
+      <a href="../../runtime/disk_space_policy/" class="md-nav__link">
         
   
   
@@ -5125,7 +5043,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/full_state/" class="md-nav__link">
+      <a href="../../runtime/full_state/" class="md-nav__link">
         
   
   
@@ -5152,7 +5070,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/input_buffer/" class="md-nav__link">
+      <a href="../../runtime/input_buffer/" class="md-nav__link">
         
   
   
@@ -5179,7 +5097,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/input_self_test/" class="md-nav__link">
+      <a href="../../runtime/input_self_test/" class="md-nav__link">
         
   
   
@@ -5206,7 +5124,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/playback_control/" class="md-nav__link">
+      <a href="../../runtime/playback_control/" class="md-nav__link">
         
   
   
@@ -5233,7 +5151,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/readiness/" class="md-nav__link">
+      <a href="../../runtime/readiness/" class="md-nav__link">
         
   
   
@@ -5260,7 +5178,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/recorder/" class="md-nav__link">
+      <a href="../../runtime/recorder/" class="md-nav__link">
         
   
   
@@ -5287,7 +5205,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/recording_commands/" class="md-nav__link">
+      <a href="../../runtime/recording_commands/" class="md-nav__link">
         
   
   
@@ -5314,7 +5232,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/recording_control/" class="md-nav__link">
+      <a href="../../runtime/recording_control/" class="md-nav__link">
         
   
   
@@ -5341,7 +5259,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/recording_control_protocol/" class="md-nav__link">
+      <a href="../../runtime/recording_control_protocol/" class="md-nav__link">
         
   
   
@@ -5368,7 +5286,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/recording_track_config/" class="md-nav__link">
+      <a href="../../runtime/recording_track_config/" class="md-nav__link">
         
   
   
@@ -5395,7 +5313,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/source_calibration/" class="md-nav__link">
+      <a href="../../runtime/source_calibration/" class="md-nav__link">
         
   
   
@@ -5422,7 +5340,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/source_messages/" class="md-nav__link">
+      <a href="../../runtime/source_messages/" class="md-nav__link">
         
   
   
@@ -5449,7 +5367,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/source_process/" class="md-nav__link">
+      <a href="../../runtime/source_process/" class="md-nav__link">
         
   
   
@@ -5476,7 +5394,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/source_recorder/" class="md-nav__link">
+      <a href="../../runtime/source_recorder/" class="md-nav__link">
         
   
   
@@ -5503,7 +5421,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/source_tracks/" class="md-nav__link">
+      <a href="../../runtime/source_tracks/" class="md-nav__link">
         
   
   
@@ -5530,7 +5448,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/runtime/source_transport/" class="md-nav__link">
+      <a href="../../runtime/source_transport/" class="md-nav__link">
         
   
   
@@ -5596,11 +5514,11 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_1_14" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9_1_14" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../reference/recs/ui/" class="md-nav__link ">
+            <a href="../../ui/" class="md-nav__link ">
               
   
   
@@ -5617,15 +5535,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_14_1_14" id="__nav_14_1_14_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9_1_14" id="__nav_9_1_14_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_1_14_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_14_1_14">
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_9_1_14_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9_1_14">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -5643,7 +5561,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/ui/gui_child/" class="md-nav__link">
+      <a href="../../ui/gui_child/" class="md-nav__link">
         
   
   
@@ -5670,7 +5588,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/ui/gui_process/" class="md-nav__link">
+      <a href="../../ui/gui_process/" class="md-nav__link">
         
   
   
@@ -5697,7 +5615,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/ui/key_events/" class="md-nav__link">
+      <a href="../../ui/key_events/" class="md-nav__link">
         
   
   
@@ -5724,7 +5642,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/ui/live/" class="md-nav__link">
+      <a href="../../ui/live/" class="md-nav__link">
         
   
   
@@ -5751,7 +5669,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/ui/presentation/" class="md-nav__link">
+      <a href="../../ui/presentation/" class="md-nav__link">
         
   
   
@@ -5778,7 +5696,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/ui/pyside_gui/" class="md-nav__link">
+      <a href="../../ui/pyside_gui/" class="md-nav__link">
         
   
   
@@ -5805,7 +5723,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/ui/recording_summary/" class="md-nav__link">
+      <a href="../../ui/recording_summary/" class="md-nav__link">
         
   
   
@@ -5832,7 +5750,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/recs/ui/table/" class="md-nav__link">
+      <a href="../../ui/table/" class="md-nav__link">
         
   
   
@@ -5892,8 +5810,6 @@
                     
                     
                     
-                      
-                    
                     
                       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
                       <div class="md-sidebar-button__wrapper">
@@ -5909,8 +5825,6 @@
   
   
   
-    
-  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -5919,10 +5833,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
+  <a href="#recs.audio.meter" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Overview
+        meter
       </span>
     </span>
   </a>
@@ -5930,101 +5844,85 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#package-ownership" class="md-nav__link">
+  <a href="#recs.audio.meter.VolumeMeter" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Package ownership
+        VolumeMeter
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="VolumeMeter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.window_frames" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        window_frames
       </span>
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#osc-recording" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.blocks" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        OSC recording
+        blocks
       </span>
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#main-loop-order" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.frames" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Main loop order
+        frames
       </span>
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#emergency-first-draining" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.total" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Emergency-first draining
+        total
       </span>
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#parent-and-child-source-protocol" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.accumulate" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Parent and child source protocol
+        accumulate
       </span>
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#disk-switch-lifecycle" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#recs.audio.meter.VolumeMeter.mean" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Disk switch lifecycle
+        mean
       </span>
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#gui-and-external-ipc-flow" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        GUI and external IPC flow
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#record-ownership" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Record ownership
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#current-limits" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Current limits
-      </span>
-    </span>
-  </a>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -6045,176 +5943,309 @@
                   
 
 
-<h1 id="runtime-architecture">Runtime Architecture<a class="headerlink" href="#runtime-architecture" title="Permanent link">&para;</a></h1>
-<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p><code>recs</code> starts in the CLI, builds a <code>Cfg</code>, constructs a <code>Recorder</code>, and then lets
-the recorder coordinate a set of smaller runtime collaborators. The recorder is
-still the top-level owner of the run, but most mutable domains now live outside
-<code>recs/runtime/recorder.py</code>.</p>
-<h2 id="package-ownership">Package ownership<a class="headerlink" href="#package-ownership" title="Permanent link">&para;</a></h2>
-<ul>
-<li><code>recs/runtime</code>: application wiring, capture processes and buffering, live
-  control, device discovery, calibration, and disk-switch policy.</li>
-<li><code>recs/ui</code>: terminal and GUI presentation, GUI child management, and keyboard
-  input. It no longer owns capture or persistence.</li>
-<li><code>recs/recording</code>: session journals, finalization, recording documents, paths,
-  recovery, inspection, and export. <code>RecordingSession</code> consumes file events
-  reported by capture; it does not own source processes.</li>
-<li><code>recs/audio</code>: audio block processing, file writing, and recorded-audio playback.</li>
-<li><code>recs/edit</code>: offline edit preparation, bounded rendering, and output encoding.</li>
-<li><code>recs/cfg</code>: configuration models and resolution; <code>recs/daemon</code>: IPC and CLI
-  control transport. Shared primitives remain in <code>recs/base</code>.</li>
-</ul>
-<p>Tests mirror these packages. Imports refer directly to the owning module;
-there are no compatibility modules under the former <code>recs/ui</code> paths.</p>
-<p>Within capture, <code>source_messages</code> defines the parent/child payloads,
-<code>source_transport</code> delivers and coalesces updates, <code>input_buffer</code> accounts for
-callback frames and dropped blocks, and <code>source_calibration</code> measures live noise.
-<code>recording/capture_events</code> translates writer state into durable file evidence.
-<code>source_recorder</code> owns the capture loop and applies controls to its writers.</p>
-<p>Configuration option sections live in <code>cfg/sections</code>; <code>cfg/cfg</code> resolves them
-into one run configuration. Offline calibration models and measurements live in
-<code>edit/calibration_schema</code> and <code>edit/calibration_analysis</code>; <code>edit/autocalibrate</code>
-prepares sources and persists the resulting edit/session.</p>
-<p>Important collaborators:</p>
-<ul>
-<li><code>DeviceLifecycle</code>: source discovery, source child processes, source updates,
-  device presence, frame clocks, failures, and buffer status.</li>
-<li><code>RecordingSession</code>: active record, files written, file lifecycle entries,
-  session id, and disk-switch continuity.</li>
-<li><code>RecordingControl</code>: GUI and external control requests, recording state,
-  mutable configuration, track layout changes, status snapshots, and settings
-  persistence.</li>
-<li><code>DiskMonitor</code>: disk-space policy, alert state, emergency thresholds, write
-  rate, and removable-disk candidates.</li>
-<li><code>DiskControl</code>: applies disk decisions by stopping sources, draining pending
-  updates, closing and opening records, changing output directories, and
-  resuming recording when possible.</li>
-<li><code>Calibration</code>: selects tracks for calibration, waits for source results, and
-  applies measured noise floors.</li>
-<li><code>OscRecorder</code>: optional per-session UDP OSC recording. It loads the TOML
-  passed with <code>--osc-nodes</code>, records each node under <code>osc/</code>, and polls
-  configured requests and feedback subscriptions without affecting audio.</li>
-</ul>
-<h2 id="osc-recording">OSC recording<a class="headerlink" href="#osc-recording" title="Permanent link">&para;</a></h2>
-<p>OSC nodes are configured in TOML because OSC itself does not define device
-discovery, ports, queries, or feedback. A node may have startup commands,
-periodic polls, periodic subscriptions, or no outbound messages for continuous
-telemetry. <code>resubscribe_period = 10</code> renews an X18 <code>/xremote</code> feedback lease.</p>
-<p>OSC <code>period</code> and <code>resubscribe_period</code> also accept unit strings, for example
-<code>"250ms"</code> and <code>"10s"</code>; they normalize to numeric seconds when the TOML is loaded.
-See <a href="../configuration-units/">Configuration Units</a>.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[[nodes]]</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"x18"</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"10.43.0.18"</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10024</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">[[nodes.subscriptions]]</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"/xremote"</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">resubscribe_period</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span>
-</span></code></pre></div>
-<p>OSC capture uses the common native event JSONL. Each line contains complete raw
-packet bytes, decoded values or errors, endpoint, direction, monotonic tick,
-and ordinal. Rotation and volume changes preserve ordering without requiring
-compression state from another file. The former <code>jsonl_compression</code> option
-has been removed.</p>
-<p>Successful subscriptions are not written to JSONL by default. This avoids
-filling an X18 log with keepalive traffic; failed sends and all received packets
-remain recorded. OSCQuery is intentionally not implemented.</p>
-<h2 id="main-loop-order">Main loop order<a class="headerlink" href="#main-loop-order" title="Permanent link">&para;</a></h2>
-<p>The recorder loop keeps this order explicit:</p>
-<ol>
-<li>Stop if the display has closed.</li>
-<li>Monitor disk space.</li>
-<li>Receive key events.</li>
-<li>Receive GUI and external control requests.</li>
-<li>Poll devices.</li>
-<li>Reap exited source children.</li>
-<li>Stop stalled source children.</li>
-<li>Update online source state.</li>
-<li>Wait for source child updates.</li>
-<li>Receive source updates.</li>
-</ol>
-<p>This order gives disk safety and control traffic a chance to run before waiting
-for more audio updates.</p>
-<h2 id="emergency-first-draining">Emergency-first draining<a class="headerlink" href="#emergency-first-draining" title="Permanent link">&para;</a></h2>
-<p>Several paths intentionally drain queues or pipes until they are empty:</p>
-<ul>
-<li>GUI and external control requests in <code>RecordingControl.receive()</code>;</li>
-<li>source pipes in <code>DeviceLifecycle._drain()</code>;</li>
-<li>source-control messages in <code>SourceRecorder._receive_control_messages()</code>;</li>
-<li>pending source updates during source shutdown and disk switching.</li>
-</ul>
-<p>This is deliberate. When disk space is nearly exhausted, the useful behavior is
-to process as much pending state as possible while the user may be inserting a
-replacement disk or issuing a final control command. A fairness limit could make
-the recorder stop processing emergency state earlier even though it still has a
-chance to save the session.</p>
-<p>Future latency work should preserve this priority. If any drain loop becomes
-bounded, the replacement needs an explicit emergency mode or test coverage that
-proves disk switch and source shutdown still drain final source state.</p>
-<h2 id="parent-and-child-source-protocol">Parent and child source protocol<a class="headerlink" href="#parent-and-child-source-protocol" title="Permanent link">&para;</a></h2>
-<p>The parent owns a <code>SourceProcess</code> for each source. A source child runs
-<code>SourceRecorder</code>, opens the input stream, buffers callback updates, writes files
-through <code>ChannelWriter</code> instances, and publishes <code>SourceUpdate</code> or
-<code>SourceFailure</code> messages back to the parent.</p>
-<p>The parent can send <code>SourceControl</code> messages to update child configuration,
-track names, calibration requests, or track layouts. Those control messages are
-asynchronous. An event entry can show that the parent accepted a change
-before every child has applied it.</p>
-<h2 id="disk-switch-lifecycle">Disk switch lifecycle<a class="headerlink" href="#disk-switch-lifecycle" title="Permanent link">&para;</a></h2>
-<p>Disk switching is a high-risk lifecycle operation:</p>
-<ol>
-<li>Choose an output directory on the target disk.</li>
-<li>Record <code>disk_switch_started</code> in the current record.</li>
-<li>Stop and join live hardware source processes.</li>
-<li>Drain pending source updates.</li>
-<li>Record continuity information in the old record.</li>
-<li>Finish the old record.</li>
-<li>Reset session state for the new output directory.</li>
-<li>Update source configuration.</li>
-<li>Start the new record.</li>
-<li>Record completion in the new record.</li>
-</ol>
-<p>The stop, drain, and record steps must stay in a strict order so final file
-entries are not lost when the current disk is close to full.</p>
-<h2 id="gui-and-external-ipc-flow">GUI and external IPC flow<a class="headerlink" href="#gui-and-external-ipc-flow" title="Permanent link">&para;</a></h2>
-<p>The daemon GUI socket is a private GUI transport. External clients should use
-the public recs RPC endpoints documented in <code>doc/recs_protocol.md</code>.</p>
-<p>Public control connections carry one request each. recs queues only one
-outstanding public control request; another request received before that one
-finishes is rejected instead of introducing multiclient coordination.</p>
-<p>Control request handlers should not mutate recorder state directly from IPC
-threads. They queue requests for the recorder loop and wait for the recorder loop
-to produce responses.</p>
-<h2 id="record-ownership">Record ownership<a class="headerlink" href="#record-ownership" title="Permanent link">&para;</a></h2>
-<p><code>RecordingSession</code> owns the active record writer and session file bookkeeping.
-Other collaborators report events through recorder callbacks, but they should not
-write session record files directly.</p>
-<p>The record is the recovery and audit source for:</p>
-<ul>
-<li>source lifecycle;</li>
-<li>track activity;</li>
-<li>file start and finish entries;</li>
-<li>warnings and errors;</li>
-<li>disk alerts and disk switches;</li>
-<li>markers;</li>
-<li>runtime control changes;</li>
-<li>calibration results;</li>
-<li>session continuity.</li>
-</ul>
-<h2 id="current-limits">Current limits<a class="headerlink" href="#current-limits" title="Permanent link">&para;</a></h2>
-<p>The architecture still has known rough edges:</p>
-<ul>
-<li><code>Recorder</code> exposes some collaborator state for tests and remaining
-  orchestration.</li>
-<li><code>RecordingControl</code> still owns several control subdomains.</li>
-<li><code>SourceRecorder</code> combines realtime input buffering, writing, calibration, and
-  source-control handling.</li>
-<li>Only one public control request can be outstanding, while sequential clients
-  remain valid because each connection carries one request.</li>
-<li>Raspberry Pi CPU and memory limits still need hardware measurement.</li>
-</ul>
+  <h1>meter</h1>
+
+<div class="doc doc-object doc-module">
+
+
+
+<a id="recs.audio.meter"></a>
+    <div class="doc doc-contents first">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="recs.audio.meter.VolumeMeter" class="doc doc-heading">
+            <code>VolumeMeter</code>
+
+
+<a href="#recs.audio.meter.VolumeMeter" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Frame-weighted mean of block amplitudes over a trailing frame window.</p>
+
+
+
+
+
+
+
+
+              <details class="mkdocstrings-source">
+                <summary>Source code in <code>recs/audio/meter.py</code></summary>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-8"> 8</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-9"> 9</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-10">10</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-11">11</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-12">12</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-13">13</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-14">14</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-15">15</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-16">16</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-17">17</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-18">18</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-19">19</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-20">20</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-21">21</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-22">22</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-23">23</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-24">24</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-26">26</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter--source--__codelineno-0-37">37</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="recs.audio.meter.VolumeMeter--source--__span-0-8"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-8" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">VolumeMeter</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-9"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-9" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-9"></a><span class="w">    </span><span class="sd">"""Frame-weighted mean of block amplitudes over a trailing frame window."""</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-10"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-10" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-10"></a>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-11"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-11" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-11"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">window_frames</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-12"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-12" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-12"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">window_frames</span> <span class="o">=</span> <span class="n">window_frames</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-13"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-13" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="p">:</span> <span class="n">deque</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="n">deque</span><span class="p">()</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-14"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-14" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-14"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-15"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-15" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-15"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">total</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-16"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-16" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-16"></a>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-17"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-17" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-17"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">accumulate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="n">Block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-18"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-18" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-18"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">window_frames</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-19"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-19" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-19"></a>            <span class="k">return</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-20"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-20" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-20"></a>        <span class="n">amplitude</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">amplitude</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-21"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-21" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-21"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-22"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-22" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-22"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">amplitude</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-23"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-23" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-23"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">block</span><span class="p">)</span> <span class="o">*</span> <span class="n">amplitude</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-24"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-24" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-24"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-25"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-25" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-25"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">block</span><span class="p">),</span> <span class="n">amplitude</span><span class="p">))</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-26"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-26" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-26"></a>        <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">window_frames</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-27"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-27" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-27"></a>            <span class="n">frames</span><span class="p">,</span> <span class="n">previous</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="o">.</span><span class="n">popleft</span><span class="p">()</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-28"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-28" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-28"></a>            <span class="n">removed</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">frames</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">window_frames</span><span class="p">)</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-29"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-29" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-29"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">-=</span> <span class="n">removed</span> <span class="o">*</span> <span class="n">previous</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-30"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-30" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-30"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">-=</span> <span class="n">removed</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-31"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-31" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-31"></a>            <span class="k">if</span> <span class="n">removed</span> <span class="o">&lt;</span> <span class="n">frames</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-32"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-32" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-32"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="o">.</span><span class="n">appendleft</span><span class="p">((</span><span class="n">frames</span> <span class="o">-</span> <span class="n">removed</span><span class="p">,</span> <span class="n">previous</span><span class="p">))</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-33"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-33" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-33"></a>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-34"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-34" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-34"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">mean</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-35"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-35" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-35"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-36"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-36" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-36"></a>            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="recs.audio.meter.VolumeMeter--source--__span-0-37"><a id="recs.audio.meter.VolumeMeter--source--__codelineno-0-37" name="recs.audio.meter.VolumeMeter--source--__codelineno-0-37"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">frames</span>
+</span></code></pre></div></td></tr></table></div>
+              </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="recs.audio.meter.VolumeMeter.window_frames" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">window_frames</span> <span class="o">=</span> <span class="n">window_frames</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#recs.audio.meter.VolumeMeter.window_frames" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="recs.audio.meter.VolumeMeter.blocks" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">blocks</span><span class="p">:</span> <span class="n">deque</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="n">deque</span><span class="p">()</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#recs.audio.meter.VolumeMeter.blocks" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="recs.audio.meter.VolumeMeter.frames" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">frames</span> <span class="o">=</span> <span class="mi">0</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#recs.audio.meter.VolumeMeter.frames" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="recs.audio.meter.VolumeMeter.total" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">total</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#recs.audio.meter.VolumeMeter.total" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="recs.audio.meter.VolumeMeter.accumulate" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">accumulate</span><span class="p">(</span><span class="n">block</span><span class="p">:</span> <span class="n">Block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span></code>
+
+<a href="#recs.audio.meter.VolumeMeter.accumulate" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>recs/audio/meter.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-17">17</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-18">18</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-19">19</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-20">20</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-21">21</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-22">22</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-23">23</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-24">24</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-26">26</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-32">32</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-17"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-17" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-17"></a><span class="k">def</span><span class="w"> </span><span class="nf">accumulate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="n">Block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-18"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-18" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-18"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">window_frames</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-19"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-19" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-19"></a>        <span class="k">return</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-20"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-20" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-20"></a>    <span class="n">amplitude</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">amplitude</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-21"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-21" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-21"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-22"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-22" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-22"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">amplitude</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-23"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-23" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-23"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">block</span><span class="p">)</span> <span class="o">*</span> <span class="n">amplitude</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-24"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-24" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-24"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-25"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-25" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-25"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">block</span><span class="p">),</span> <span class="n">amplitude</span><span class="p">))</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-26"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-26" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-26"></a>    <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">window_frames</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-27"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-27" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-27"></a>        <span class="n">frames</span><span class="p">,</span> <span class="n">previous</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="o">.</span><span class="n">popleft</span><span class="p">()</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-28"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-28" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-28"></a>        <span class="n">removed</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">frames</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">window_frames</span><span class="p">)</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-29"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-29" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-29"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">-=</span> <span class="n">removed</span> <span class="o">*</span> <span class="n">previous</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-30"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-30" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-30"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">-=</span> <span class="n">removed</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-31"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-31" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-31"></a>        <span class="k">if</span> <span class="n">removed</span> <span class="o">&lt;</span> <span class="n">frames</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter.accumulate--source--__span-0-32"><a id="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-32" name="recs.audio.meter.VolumeMeter.accumulate--source--__codelineno-0-32"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span><span class="o">.</span><span class="n">appendleft</span><span class="p">((</span><span class="n">frames</span> <span class="o">-</span> <span class="n">removed</span><span class="p">,</span> <span class="n">previous</span><span class="p">))</span>
+</span></code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="recs.audio.meter.VolumeMeter.mean" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">mean</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span></code>
+
+<a href="#recs.audio.meter.VolumeMeter.mean" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>recs/audio/meter.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-37">37</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="recs.audio.meter.VolumeMeter.mean--source--__span-0-34"><a id="recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-34" name="recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-34"></a><span class="k">def</span><span class="w"> </span><span class="nf">mean</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter.mean--source--__span-0-35"><a id="recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-35" name="recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-35"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="recs.audio.meter.VolumeMeter.mean--source--__span-0-36"><a id="recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-36" name="recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-36"></a>        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="recs.audio.meter.VolumeMeter.mean--source--__span-0-37"><a id="recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-37" name="recs.audio.meter.VolumeMeter.mean--source--__codelineno-0-37"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">frames</span>
+</span></code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
 
 
 
@@ -6270,10 +6301,11 @@ write session record files directly.</p>
       
         
         
-      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["navigation.indexes","content.code.copy"],"redirect":null,"search":"../assets/javascripts/workers/search.c47bb847.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../../..","features":["navigation.indexes","content.code.copy"],"redirect":null,"search":"../../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../assets/javascripts/bundle.77dd0ce9.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
       
     
   </body>
