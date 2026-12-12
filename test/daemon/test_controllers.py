@@ -4,10 +4,11 @@ from pathlib import Path
 import pytest
 from reccy.services import controller
 from reccy.services.models import DaemonMetadata, Platform, ServiceSpec
+from reccy.services.renderers import service_metadata
 
 from recs.daemon.controllers import ServiceController
 from recs.daemon.models import DaemonStatus
-from recs.daemon.renderers import metadata, service_metadata
+from recs.daemon.renderers import metadata
 
 
 class FakeRunner:
@@ -37,10 +38,8 @@ def test_linux_controller_installs_user_service(tmp_path: Path) -> None:
     controller = ServiceController(Platform.linux, tmp_path, runner)
     daemon_metadata = metadata(Platform.linux, ['--include', 'Mic'], controller.paths)
 
-    result = controller.install(daemon_metadata)
+    controller.install(daemon_metadata)
 
-    assert result.installed
-    assert result.running is None
     assert controller.paths.metadata.exists()
     assert controller.paths.service.exists()
     assert runner.commands == [
@@ -64,13 +63,13 @@ def test_linux_controller_supports_custom_service_identity(tmp_path: Path) -> No
     service_paths = controller.paths
     daemon_metadata = service_metadata(
         Platform.linux,
+        'recs',
         ['run-daemon'],
         service_paths,
     )
 
-    result = controller.install(daemon_metadata)
+    controller.install(daemon_metadata)
 
-    assert result.installed
     assert controller.paths.service == tmp_path / '.config/systemd/user/lyte.service'
     assert runner.commands == [
         ['systemctl', '--user', 'daemon-reload'],

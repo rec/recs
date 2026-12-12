@@ -4,13 +4,13 @@ from typing import Annotated, cast
 import tyro
 from pydantic import BaseModel
 from reccy.protocol import rpc
-from reccy.services import models
+from reccy.services import models, paths
 
 from recs.base.errors import RecsError
 
-from . import paths, renderers
+from . import renderers
 from .controllers import ServiceController
-from .models import StatusResult
+from .paths import external_control_endpoint
 from .root_user import raise_if_root
 
 COMMANDS = {'install', 'uninstall', 'start', 'stop', 'restart', 'status'}
@@ -65,16 +65,16 @@ def main(argv: list[str]) -> int:
         raise_if_root()
         _validate_install_args(args)
         metadata = renderers.metadata(platform, args)
-        result = controller.install(metadata)
+        controller.install(metadata)
     elif command == 'uninstall':
-        result = controller.uninstall()
+        controller.uninstall()
     elif command == 'start':
-        result = controller.start()
+        controller.start()
     elif command == 'stop':
-        result = controller.stop()
+        controller.stop()
     elif command == 'restart':
-        result = controller.restart()
-    elif command == 'status':
+        controller.restart()
+    else:
         result = controller.status()
         status = _status_payload(result, platform)
         if '--json' in argv:
@@ -82,10 +82,7 @@ def main(argv: list[str]) -> int:
         else:
             _print_status(status)
         return 0
-    else:
-        result = controller.status()
-
-    print(result.model_dump_json())
+    print(models.StatusResult(installed=command != 'uninstall').model_dump_json())
     return 0
 
 
@@ -96,14 +93,14 @@ def _validate_install_args(args: list[str]) -> None:
 
 
 def _status_payload(
-    result: StatusResult, platform: models.Platform
+    result: models.StatusResult, platform: models.Platform
 ) -> dict[str, object]:
-    status = result.model_dump(mode='json')
+    status = result.model_dump(mode='json', serialize_as_any=True)
     if not status.get('running'):
         return status
     try:
         status['recorder'] = rpc.Client(
-            paths.external_control_endpoint(platform=platform),
+            external_control_endpoint(platform=platform),
             role='status',
         ).call('status_snapshot')
     except (

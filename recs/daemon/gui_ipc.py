@@ -9,15 +9,16 @@ from reccy.configuration import settings
 from reccy.protocol import ipc
 from reccy.runtime import logging
 from reccy.runtime.publication import LatestPublisher
-from reccy.services import models
+from reccy.services import models, paths
 from threa import Runnable
 
 from recs.base.errors import ErrorRecord, RecsError
 from recs.cfg.cfg import Cfg
 from recs.ui.key_events import KeyEvent
 
-from . import gui_backend, gui_protocol, paths
+from . import gui_backend, gui_protocol
 from .models import DaemonStatus
+from .spec import RECS_SERVICE
 
 LOGGER = logging.get_logger(__name__)
 STATUS_UPDATE_PERIOD = 1.0
@@ -172,8 +173,8 @@ class DaemonGuiServer(Runnable):
         self.external_ipc_error: str | None = None
         self.cfg = cfg
         self.enabled = daemon_mode_enabled()
-        self.paths = paths.service_paths(paths.current_platform())
-        self.endpoint = self.paths.gui_endpoint
+        self.paths = paths.service_paths(RECS_SERVICE, paths.current_platform())
+        self.endpoint = self.paths.control_endpoint
         self.backend = gui_backend.server_backend(self.endpoint)
         self.connections = DaemonGuiConnections()
         self.status = DaemonStatusPublisher(self.paths.status, self._status)
@@ -540,7 +541,7 @@ def endpoint_reachable(metadata: models.DaemonMetadata) -> bool:
 
 
 def load_metadata() -> models.DaemonMetadata | None:
-    path = paths.service_paths(paths.current_platform()).metadata
+    path = paths.service_paths(RECS_SERVICE, paths.current_platform()).metadata
     if not path.exists():
         return None
     try:

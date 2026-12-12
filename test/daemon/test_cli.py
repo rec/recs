@@ -1,32 +1,27 @@
+import json
+
 import pytest
+from reccy.services.models import StatusResult
 
 from recs.base.errors import RecsError
 from recs.daemon import cli
-from recs.daemon.models import StatusResult
+from recs.daemon.models import DaemonStatus
 
 
 class FakeController:
     def __init__(self, platform: object) -> None:
         self.platform = platform
 
-    def install(self, metadata: object) -> StatusResult:
+    def install(self, metadata: object) -> None:
         self.metadata = metadata
-        return StatusResult(installed=True, running=True)
-
-    def uninstall(self) -> StatusResult:
-        return StatusResult(installed=False, running=False)
-
-    def start(self) -> StatusResult:
-        return StatusResult(installed=True, running=True)
-
-    def stop(self) -> StatusResult:
-        return StatusResult(installed=True, running=False)
-
-    def restart(self) -> StatusResult:
-        return StatusResult(installed=True, running=True)
 
     def status(self) -> StatusResult:
-        return StatusResult(installed=True, running=True, details='active')
+        return StatusResult(
+            installed=True,
+            running=True,
+            details='active',
+            health=DaemonStatus(recording=True),
+        )
 
 
 def test_daemon_install_stores_recording_args(
@@ -95,7 +90,9 @@ def test_daemon_status_accepts_json_flag(
 
     assert cli.main(['status', '--json']) == 0
 
-    assert '"running":true' in capsys.readouterr().out
+    status = json.loads(capsys.readouterr().out)
+    assert status['running'] is True
+    assert status['health']['recording'] is True
 
 
 def test_daemon_status_includes_live_recorder_status(

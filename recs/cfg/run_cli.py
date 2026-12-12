@@ -5,15 +5,17 @@ import time
 import soundfile
 from reccy.configuration.settings import save
 from reccy.errors import ReccyError
+from reccy.services import paths
 from ufor.encoding import Format
 
 from recs.base.errors import ErrorRecord, RecsError
 from recs.base.types import SdType
 from recs.cfg import device
 from recs.cfg.cfg import FLAT_FIELDS, Cfg
-from recs.daemon import gui_ipc, paths
+from recs.daemon import gui_ipc
 from recs.daemon.models import DaemonStatus
 from recs.daemon.root_user import raise_if_root
+from recs.daemon.spec import RECS_SERVICE
 from recs.runtime.recorder import Recorder
 
 from . import settings
@@ -64,7 +66,7 @@ def _write_failed_status(error: Exception) -> None:
         updated_at=time.time(),
     )
     try:
-        save(paths.service_paths(paths.current_platform()).status, status)
+        save(paths.service_paths(RECS_SERVICE, paths.current_platform()).status, status)
     except ReccyError:
         return
 

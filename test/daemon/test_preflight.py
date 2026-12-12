@@ -1,11 +1,10 @@
 from pathlib import Path
 
 import pytest
-from reccy.services.models import DaemonMetadata, Platform
+from reccy.services.models import DaemonMetadata, Platform, StatusResult
 
 from recs.cfg import settings
 from recs.daemon import preflight
-from recs.daemon.models import StatusResult
 
 
 class FakeController:

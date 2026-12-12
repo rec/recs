@@ -1,12 +1,11 @@
 from pathlib import Path
 
 import pytest
-from reccy.services.models import DaemonMetadata, Platform
+from reccy.services.models import DaemonMetadata, Platform, ServicePaths
 
 from recs.base.errors import RecsError
 from recs.cfg import run_cli
 from recs.cfg.cfg import Cfg
-from recs.daemon.models import ServicePaths
 
 
 def test_remote_selects_daemon_when_endpoint_is_reachable(
@@ -96,11 +95,13 @@ def test_daemon_startup_failure_writes_status(
         service=tmp_path / 'service',
         status=tmp_path / 'status.json',
         log=tmp_path / 'recs.log',
-        gui_endpoint=tmp_path / 'gui.sock',
+        control_endpoint=tmp_path / 'gui.sock',
     )
     monkeypatch.setattr(run_cli.gui_ipc, 'daemon_mode_enabled', lambda: True)
     monkeypatch.setattr(run_cli, 'raise_if_root', lambda: None)
-    monkeypatch.setattr(run_cli.paths, 'service_paths', lambda platform: service_paths)
+    monkeypatch.setattr(
+        run_cli.paths, 'service_paths', lambda service, platform: service_paths
+    )
     monkeypatch.setattr(run_cli.settings, 'load', _raise_settings_error)
 
     with pytest.raises(RecsError, match='bad settings'):

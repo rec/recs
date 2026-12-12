@@ -7,12 +7,14 @@ from typing import cast
 import tyro
 from pydantic import BaseModel
 from reccy.protocol import ipc, rpc
+from reccy.services import paths
 
 from recs.base.errors import RecsError
 from recs.cfg import cli, run_cli, settings
 
-from . import gui_ipc, paths
+from . import gui_ipc
 from .controllers import ServiceController
+from .paths import external_control_endpoint
 
 
 class PreflightCommand(BaseModel, frozen=True):
@@ -63,7 +65,7 @@ def preflight() -> list[PreflightCheck]:
     else:
         try:
             response = rpc.Client(
-                paths.external_control_endpoint(platform=platform),
+                external_control_endpoint(platform=platform),
                 role='preflight',
             ).call('status_snapshot')
         except (

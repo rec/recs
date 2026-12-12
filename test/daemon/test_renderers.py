@@ -2,13 +2,17 @@ import plistlib
 import sys
 from pathlib import Path
 
+from reccy.services import renderers
 from reccy.services.models import Platform, ServiceSpec
+from reccy.services.paths import service_paths
 
-from recs.daemon import paths, renderers
+from recs.daemon import paths
+from recs.daemon.renderers import daemon_args, metadata
+from recs.daemon.spec import RECS_SERVICE
 
 
 def test_daemon_args_adds_silent() -> None:
-    assert renderers.daemon_args(['--include', 'Mic']) == [
+    assert daemon_args(['--include', 'Mic']) == [
         '--silent',
         '--include',
         'Mic',
@@ -16,7 +20,7 @@ def test_daemon_args_adds_silent() -> None:
 
 
 def test_daemon_args_preserves_existing_silent() -> None:
-    assert renderers.daemon_args(['--silent', '--include', 'Mic']) == [
+    assert daemon_args(['--silent', '--include', 'Mic']) == [
         '--silent',
         '--include',
         'Mic',
@@ -24,10 +28,10 @@ def test_daemon_args_preserves_existing_silent() -> None:
 
 
 def test_macos_launch_agent() -> None:
-    service_paths = paths.service_paths(Platform.macos, Path('/Users/tom'))
-    metadata = renderers.metadata(Platform.macos, ['--include', 'Mic'])
+    locations = service_paths(RECS_SERVICE, Platform.macos, Path('/Users/tom'))
+    value = metadata(Platform.macos, ['--include', 'Mic'], locations)
 
-    definition = renderers.macos_launch_agent(metadata, service_paths)
+    definition = renderers.macos_launch_agent(value, locations, RECS_SERVICE)
     plist = plistlib.loads(definition.content.encode())
 
     assert definition.path == Path(
@@ -60,17 +64,17 @@ def test_paths_support_custom_service_identity() -> None:
         windows_pipe=r'\\.\pipe\lyte',
     )
 
-    linux = paths.service_paths(Platform.linux, Path('/home/tom'), service)
-    macos = paths.service_paths(Platform.macos, Path('/Users/tom'), service)
-    windows = paths.service_paths(Platform.windows, Path('C:/Users/tom'), service)
+    linux = service_paths(service, Platform.linux, Path('/home/tom'))
+    macos = service_paths(service, Platform.macos, Path('/Users/tom'))
+    windows = service_paths(service, Platform.windows, Path('C:/Users/tom'))
 
     assert linux.metadata == Path('/home/tom/.config/lyte/daemon.json')
     assert linux.service == Path('/home/tom/.config/systemd/user/lyte.service')
-    assert linux.gui_endpoint == Path('/home/tom/.local/state/lyte/gui.sock')
+    assert linux.control_endpoint == Path('/home/tom/.local/state/lyte/gui.sock')
     assert macos.service == Path(
         '/Users/tom/Library/LaunchAgents/com.swirly.lyte.plist'
     )
-    assert windows.gui_endpoint == r'\\.\pipe\lyte'
+    assert windows.control_endpoint == r'\\.\pipe\lyte'
 
 
 def test_external_ipc_paths_use_platform_endpoints() -> None:
@@ -91,10 +95,10 @@ def test_external_ipc_paths_use_platform_endpoints() -> None:
 
 
 def test_linux_systemd_unit() -> None:
-    service_paths = paths.service_paths(Platform.linux, Path('/home/tom'))
-    metadata = renderers.metadata(Platform.linux, ['--include', 'Mic'])
+    locations = service_paths(RECS_SERVICE, Platform.linux, Path('/home/tom'))
+    value = metadata(Platform.linux, ['--include', 'Mic'], locations)
 
-    definition = renderers.linux_systemd_unit(metadata, service_paths)
+    definition = renderers.linux_systemd_unit(value, locations, RECS_SERVICE)
 
     assert definition.path == Path('/home/tom/.config/systemd/user/recs.service')
     assert (
@@ -117,14 +121,15 @@ def test_linux_systemd_unit_supports_custom_service_identity() -> None:
         daemon_env_var='LYTE_DAEMON',
         windows_pipe=r'\\.\pipe\lyte',
     )
-    service_paths = paths.service_paths(Platform.linux, Path('/home/tom'), service)
-    metadata = renderers.service_metadata(
+    locations = service_paths(service, Platform.linux, Path('/home/tom'))
+    value = renderers.service_metadata(
         Platform.linux,
+        'recs',
         ['run-daemon'],
-        service_paths,
+        locations,
     )
 
-    definition = renderers.linux_systemd_unit(metadata, service_paths, service)
+    definition = renderers.linux_systemd_unit(value, locations, service)
 
     assert definition.path == Path('/home/tom/.config/systemd/user/lyte.service')
     assert 'Description=lyte lighting daemon' in definition.content
@@ -138,9 +143,9 @@ def test_linux_systemd_unit_supports_custom_service_identity() -> None:
 
 
 def test_linux_xdg_autostart() -> None:
-    metadata = renderers.metadata(Platform.linux, ['--include', 'Mic'])
+    value = metadata(Platform.linux, ['--include', 'Mic'])
 
-    definition = renderers.linux_xdg_autostart(metadata, Path('/home/tom'))
+    definition = renderers.linux_xdg_autostart(value, Path('/home/tom'), RECS_SERVICE)
 
     assert definition.path == Path('/home/tom/.config/autostart/recs.desktop')
     assert 'Type=Application' in definition.content
@@ -153,10 +158,10 @@ def test_linux_xdg_autostart() -> None:
 
 
 def test_windows_task_definition() -> None:
-    service_paths = paths.service_paths(Platform.windows, Path('C:/Users/tom'))
-    metadata = renderers.metadata(Platform.windows, ['--include', 'Mic Array'])
+    locations = service_paths(RECS_SERVICE, Platform.windows, Path('C:/Users/tom'))
+    value = metadata(Platform.windows, ['--include', 'Mic Array'], locations)
 
-    task = renderers.windows_task(metadata, service_paths)
+    task = renderers.windows_task(value, locations, RECS_SERVICE)
 
     assert task.task_name == 'recs'
     assert task.arguments == [
