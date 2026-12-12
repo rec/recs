@@ -153,6 +153,8 @@ def status_snapshot(control: 'RecordingControl') -> gui_protocol.StatusSnapshot:
         rows=rows,
         session_directory=str(record_path.parent),
         instance=control.instance,
+        configured_audio_inputs=control.devices.configured_audio_inputs.copy(),
+        discovery_complete=control.devices.discovery_complete,
         missing_audio_inputs=control.devices.missing_audio_inputs,
         channel_musicians=control.channel_musicians,
     )

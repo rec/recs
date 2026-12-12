@@ -377,6 +377,14 @@ class PlaybackState(BaseModel):
     duration_seconds: float | None = None
 
 
+class ConfiguredInput(BaseModel, frozen=True):
+    """Last resolved hardware for a configured input selector."""
+
+    device: str
+    source_key: str
+    channels: list[int]
+
+
 class StatusSnapshot(BaseModel):
     type: Literal['status_snapshot_result']
     devices: list[dict[str, object]]
@@ -391,6 +399,10 @@ class StatusSnapshot(BaseModel):
     rows: list[dict[str, object]]
     session_directory: str
     instance: InstanceIdentity
+    configured_audio_inputs: dict[str, ConfiguredInput | None] = Field(
+        default_factory=dict
+    )
+    discovery_complete: bool = False
     missing_audio_inputs: list[str] = Field(default_factory=list)
     channel_musicians: MusicianAssignments = Field(default_factory=dict)
 

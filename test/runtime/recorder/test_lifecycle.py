@@ -261,6 +261,17 @@ def test_snapshot_reports_quiet_writer_and_configured_input_never_seen(
     channel = next(row for row in snapshot.rows if 'channel' in row)
 
     assert snapshot.missing_audio_inputs == ['Unplugged']
+    assert snapshot.configured_audio_inputs['Unplugged'] is None
+    mic = snapshot.configured_audio_inputs['Mic']
+    assert mic and mic.source_key == key
+    assert not snapshot.discovery_complete
+    rec._devices.poller.snapshots = [[]]
+    rec._poll_devices()
+    empty = rec._control.status_snapshot()
+    assert empty.discovery_complete
+    assert empty.missing_audio_inputs == ['Mic', 'Unplugged']
+    assert empty.configured_audio_inputs['Mic'] == mic
+    assert snapshot.missing_audio_inputs == ['Unplugged']
     assert device['writing_enabled'] is True
     assert channel['write_requested'] is False
     assert channel['capture_age_seconds'] is not None

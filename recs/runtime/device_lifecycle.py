@@ -17,6 +17,7 @@ from recs.cfg.file_source import FileSource
 from recs.cfg.source import Source
 from recs.cfg.track import Track
 from recs.cfg.track_names import SourceTrackNames
+from recs.daemon.gui_protocol import ConfiguredInput
 from recs.recording.capture_events import capture_clock_id
 from recs.runtime.source_messages import BufferStats, SourceFailure, SourceUpdate
 
@@ -135,12 +136,10 @@ class DeviceLifecycle:
         self.present_hardware: set[str] = set()
         self.no_devices_reported = False
         self.no_channels_reported = False
-        self.missing_audio_inputs = [
-            s
-            for s in cfg.selection.include
-            if not self.file_sources
-            and not cfg.aliases.to_tracks([s], allow_missing=True)
-        ]
+        self.discovery_complete = False
+        self.configured_audio_inputs: dict[str, ConfiguredInput | None] = {}
+        self.missing_audio_inputs: list[str] = []
+        self._observe_inputs(cfg.aliases)
         self.discovery_sequence = -1
         self.discovery_failure_reported = False
         self.poller: DevicePoller | None = None
@@ -226,6 +225,7 @@ class DeviceLifecycle:
             return
         self.discovery_sequence = status.sequence
         result = discovery_result(status)
+        self.discovery_complete = result.outcome == Outcome.passed
         if result.outcome != Outcome.passed:
             if result.outcome == Outcome.failed and not self.discovery_failure_reported:
                 self.warning(result.detail)
@@ -411,16 +411,29 @@ class DeviceLifecycle:
         elif source.running and self._source_time_expired(source):
             source.stop()
 
+    def _observe_inputs(self, aliases: Aliases) -> None:
+        self.missing_audio_inputs = []
+        resolved: dict[str, ConfiguredInput | None] = {}
+        for name in self.cfg.selection.include if not self.file_sources else ():
+            tracks = aliases.to_tracks([name], allow_missing=True)
+            if not tracks:
+                self.missing_audio_inputs.append(name)
+                resolved[name] = self.configured_audio_inputs.get(name)
+                continue
+            track = tracks[0]
+            resolved[name] = ConfiguredInput(
+                device=track.source.name,
+                source_key=track.source.key,
+                channels=list(track.channels),
+            )
+        self.configured_audio_inputs = resolved
+
     def _add_detected_hardware(self, snapshot: dict[str, DeviceDict]) -> bool:
         if self.cfg.device.devices.name:
             return True
         devices = get_input_devices(list(snapshot.values()), self.cfg.muted_device_name)
         aliases = Aliases(self.cfg.device.alias, devices)
-        self.missing_audio_inputs = [
-            s
-            for s in self.cfg.selection.include
-            if not aliases.to_tracks([s], allow_missing=True)
-        ]
+        self._observe_inputs(aliases)
         for source, tracks in input_device_tracks(self.cfg, devices):
             if source.key in self.source_processes:
                 continue

@@ -56,3 +56,15 @@ For all instances combined, use `recs watch --recording-tracks-count` to count
 audio tracks writing files or `recs watch --listening` to detect hardware
 capture even during silence. Keep stdin open. Treat `null` or a lost stream
 as unknown when deciding whether to start a backup.
+
+## Interpreting audio input status
+
+The GUI status snapshot includes every configured hardware selector in
+`configured_audio_inputs`. An unresolved selector starts with a null value.
+After discovery, its last known device, source key and channel selection
+remain available even if an open input disappears from the device list.
+
+Use `missing_audio_inputs` as evidence of absence only when
+`discovery_complete` is true. Fresh samples can still arrive on an open
+input during a discovery failure. Check the channel rows for sample age
+and write progress separately.
