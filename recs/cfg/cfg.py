@@ -3,10 +3,10 @@ from functools import cached_property
 from importlib.util import find_spec
 from typing import Self, cast
 
+from dvice.device import DeviceDict
 from pydantic import BaseModel, ConfigDict, Field
 from reccy.configuration import units
 from reccy.configuration.update import validated_update
-from reccy.device import DeviceDict
 from reccy.runtime import logging
 
 from recs.base.prefix_dict import PrefixDict

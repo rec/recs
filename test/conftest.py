@@ -9,8 +9,8 @@ from tempfile import TemporaryDirectory
 
 import pytest
 from dvice import poller
+from dvice.device import DeviceDict
 from dvice.health import DiscoveryHealth, DiscoveryStatus
-from reccy.device import DeviceDict
 
 from recs.cfg import device
 from recs.runtime import source_process, source_recorder

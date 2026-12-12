@@ -4,7 +4,7 @@ from typing import Any, cast, override
 
 import numpy as np
 from dvice import discovery
-from reccy.device import DeviceDict, device_key
+from dvice.device import DeviceDict, device_key
 from threa import Runnable, Wrapper
 
 from recs.base import app_command, times

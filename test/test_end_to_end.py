@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 import soundfile
 import tdir
+from dvice.device import DeviceDict
 from pytest_regressions.data_regression import DataRegressionFixture
-from reccy.device import DeviceDict
 from threa import HasThread
 from ufor.encoding import Format
 

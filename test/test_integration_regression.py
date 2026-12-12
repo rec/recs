@@ -6,7 +6,7 @@ import pytest
 import soundfile
 import tdir
 from dvice import poller
-from reccy.device import DeviceDict
+from dvice.device import DeviceDict
 from ufor.encoding import Format
 
 from recs.cfg import device

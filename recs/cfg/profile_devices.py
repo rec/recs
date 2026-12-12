@@ -6,7 +6,7 @@ from threading import Event
 from time import monotonic, time
 
 import numpy as np
-from reccy.device import DeviceDict
+from dvice.device import DeviceDict
 from threa import HasThread
 
 from recs.base.types import SdType

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from reccy.device import DeviceDict
+from dvice.device import DeviceDict
 
 from recs.base.errors import RecsError
 from recs.cfg import device, mic_mute, run_cli, settings

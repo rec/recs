@@ -6,9 +6,9 @@ import sys
 from pathlib import Path
 
 import tyro
+from dvice.device import DeviceDict
 from pydantic import BaseModel, ConfigDict, ValidationError
 from reccy.configuration import settings
-from reccy.device import DeviceDict
 from reccy.errors import ReccyError
 
 from recs.base.errors import RecsError
