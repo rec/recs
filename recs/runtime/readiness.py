@@ -11,6 +11,7 @@ import numpy as np
 import soundfile
 import tyro
 from pydantic import BaseModel, Field
+from reccy.checks import Outcome, Report, Result
 
 from recs.base import times
 from recs.base.errors import RecsError
@@ -73,6 +74,47 @@ class ReadinessReport(BaseModel, frozen=True):
     )
 
 
+def selection_report(resolver: Aliases, kind: str, selector: str) -> Report:
+    """Offline selection needs an unambiguous selector even if the device is absent."""
+    results: list[Result] = []
+    try:
+        resolver.to_track(selector)
+    except KeyError as error:
+        if error.args[1] == 'unknown':
+            results.append(
+                Result(
+                    key='selection.present',
+                    outcome=Outcome.failed,
+                    detail=f'{kind} {selector}: no current device match',
+                )
+            )
+        else:
+            results.append(
+                Result(
+                    key='selection.valid',
+                    outcome=Outcome.failed,
+                    detail=f'{kind} {selector}: ambiguous device match',
+                )
+            )
+    except RecsError as error:
+        results.append(
+            Result(key='selection.valid', outcome=Outcome.failed, detail=str(error))
+        )
+    else:
+        results.append(
+            Result(
+                key='selection.present', outcome=Outcome.passed, detail='Device matched'
+            )
+        )
+    if results[0].key == 'selection.present':
+        results.append(
+            Result(
+                key='selection.valid', outcome=Outcome.passed, detail='Valid selector'
+            )
+        )
+    return Report(required=['selection.valid'], results=results)
+
+
 def inspect_configuration(loaded: settings.LoadedSettings) -> ReadinessReport:
     cfg = loaded.cfg
     warnings: list[str] = []
@@ -108,17 +150,10 @@ def inspect_configuration(loaded: settings.LoadedSettings) -> ReadinessReport:
         for kind in ('include', 'exclude'):
             selections[kind] = []
             for selector in getattr(cfg.selection, kind):
-                try:
-                    resolver.to_track(selector)
-                except KeyError as error:
-                    if error.args[1] == 'unknown':
-                        warnings.append(f'{kind} {selector}: no current device match')
-                        selections[kind].append(selector)
-                    else:
-                        failures.append(f'{kind} {selector}: ambiguous device match')
-                except RecsError as error:
-                    failures.append(str(error))
-                else:
+                report = selection_report(resolver, kind, selector)
+                warnings.extend(r.detail for r in report.warnings)
+                failures.extend(r.detail for r in report.failures)
+                if report.ok:
                     selections[kind].append(selector)
         # Preserve the original effective settings in the report. This view only
         # permits inspection of valid selections alongside independent failures.

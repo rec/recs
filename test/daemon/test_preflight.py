@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from reccy.checks import Outcome, Result
 from reccy.services.models import DaemonMetadata, Platform, StatusResult
 
 from recs.cfg import settings
@@ -64,7 +65,20 @@ def test_preflight_passes_for_ready_daemon(
     )
 
 
-def test_preflight_reports_offline_device(
+@pytest.mark.parametrize(
+    ('devices', 'outcome', 'detail'),
+    [
+        ([{'name': 'Flow 8', 'online': False}], Outcome.failed, 'offline: Flow 8'),
+        ([], Outcome.failed, 'no configured audio devices'),
+        ([None], Outcome.unknown, 'invalid device status'),
+        ([{'online': True}, None], Outcome.unknown, 'invalid device status'),
+        ([{'online': 'false'}], Outcome.unknown, 'invalid device status'),
+    ],
+)
+def test_preflight_blocks_unavailable_devices(
+    devices: list[object],
+    outcome: Outcome,
+    detail: str,
     monkeypatch: pytest.MonkeyPatch,
     mock_devices: None,
     tmp_path: Path,
@@ -80,7 +94,7 @@ def test_preflight_reports_offline_device(
         def call(self, command: str) -> dict[str, object]:
             return {
                 'session_directory': str(tmp_path),
-                'devices': [{'name': 'Flow 8', 'online': False}],
+                'devices': devices,
             }
 
     monkeypatch.setattr(preflight.paths, 'current_platform', lambda: Platform.macos)
@@ -91,8 +105,6 @@ def test_preflight_reports_offline_device(
         settings, 'settings_path', lambda **_: tmp_path / 'settings.json'
     )
 
-    checks = preflight.preflight()
-
-    assert checks[-1] == preflight.PreflightCheck(
-        name='devices', passed=False, detail='offline: Flow 8'
-    )
+    report = preflight.preflight()
+    assert not report.ok
+    assert report.failures == [Result(key='devices', outcome=outcome, detail=detail)]

@@ -6,6 +6,7 @@ from typing import cast
 
 import tyro
 from pydantic import BaseModel
+from reccy.checks import Outcome, Report, Result
 from reccy.protocol import ipc, rpc
 from reccy.services import paths
 
@@ -21,31 +22,29 @@ class PreflightCommand(BaseModel, frozen=True):
     pass
 
 
-class PreflightCheck(BaseModel, frozen=True):
-    name: str
-    passed: bool
-    detail: str
-
-
 def main(argv: list[str]) -> int:
     tyro.cli(PreflightCommand, args=argv, prog='recs preflight')
-    checks = preflight()
-    for check in checks:
-        state = 'PASS' if check.passed else 'FAIL'
-        print(f'{state} {check.name}: {check.detail}')
-    passed = all(check.passed for check in checks)
+    report = preflight()
+    for check in report.results:
+        state = 'PASS' if check.outcome == Outcome.passed else 'FAIL'
+        print(f'{state} {check.key}: {check.detail}')
+    passed = report.ok
     print('Preflight passed' if passed else 'Preflight failed')
     return 0 if passed else 1
 
 
-def preflight() -> list[PreflightCheck]:
+def preflight() -> Report:
     platform = paths.current_platform()
     status = ServiceController(platform).status()
     service_ok = status.installed and status.running is True
     checks = [
-        PreflightCheck(
-            name='service',
-            passed=service_ok,
+        Result(
+            key='service',
+            outcome=Outcome.passed
+            if service_ok
+            else Outcome.unknown
+            if status.installed and status.running is None
+            else Outcome.failed,
             detail=(
                 'installed and running'
                 if service_ok
@@ -59,8 +58,8 @@ def preflight() -> list[PreflightCheck]:
 
     snapshot: dict[str, object] | None = None
     if not service_ok:
-        ownership = PreflightCheck(
-            name='ownership', passed=False, detail='daemon is not running'
+        ownership = Result(
+            key='ownership', outcome=Outcome.unknown, detail='daemon is not running'
         )
     else:
         try:
@@ -75,40 +74,43 @@ def preflight() -> list[PreflightCheck]:
             OSError,
             TimeoutError,
         ) as error:
-            ownership = PreflightCheck(
-                name='ownership',
-                passed=False,
+            ownership = Result(
+                key='ownership',
+                outcome=Outcome.unknown,
                 detail=str(error) or type(error).__name__,
             )
         else:
             if isinstance(response, ipc.Error):
-                ownership = PreflightCheck(
-                    name='ownership', passed=False, detail=response.message
+                ownership = Result(
+                    key='ownership', outcome=Outcome.unknown, detail=response.message
                 )
             elif isinstance(response, dict):
                 snapshot = response
-                ownership = PreflightCheck(
-                    name='ownership',
-                    passed=True,
+                ownership = Result(
+                    key='ownership',
+                    outcome=Outcome.passed,
                     detail='service and recorder control endpoint agree',
                 )
             else:
-                ownership = PreflightCheck(
-                    name='ownership',
-                    passed=False,
+                ownership = Result(
+                    key='ownership',
+                    outcome=Outcome.unknown,
                     detail='recorder returned an invalid status response',
                 )
     checks.append(ownership)
     checks.append(_output_check(snapshot))
     checks.append(_device_check(snapshot))
-    return checks
+    return Report(
+        results=checks,
+        required=['service', 'settings', 'ownership', 'output', 'devices'],
+    )
 
 
-def _settings_check(arguments: list[str] | None) -> PreflightCheck:
+def _settings_check(arguments: list[str] | None) -> Result:
     if arguments is None:
-        return PreflightCheck(
-            name='settings',
-            passed=False,
+        return Result(
+            key='settings',
+            outcome=Outcome.failed,
             detail='daemon metadata is missing or invalid',
         )
     errors = io.StringIO()
@@ -120,55 +122,71 @@ def _settings_check(arguments: list[str] | None) -> PreflightCheck:
         settings.load(cfg, run_cli.cli_overrides(arguments), daemon=True)
     except (RecsError, SystemExit) as error:
         detail = errors.getvalue().strip() or str(error) or 'invalid daemon arguments'
-        return PreflightCheck(name='settings', passed=False, detail=detail)
-    return PreflightCheck(name='settings', passed=True, detail='valid')
+        return Result(key='settings', outcome=Outcome.failed, detail=detail)
+    return Result(key='settings', outcome=Outcome.passed, detail='valid')
 
 
-def _output_check(snapshot: dict[str, object] | None) -> PreflightCheck:
+def _output_check(snapshot: dict[str, object] | None) -> Result:
     if snapshot is None:
-        return PreflightCheck(
-            name='output', passed=False, detail='recorder status is unavailable'
+        return Result(
+            key='output',
+            outcome=Outcome.unknown,
+            detail='recorder status is unavailable',
         )
     path_value = snapshot.get('session_directory')
     if not isinstance(path_value, str) or not path_value:
-        return PreflightCheck(
-            name='output', passed=False, detail='session directory is unavailable'
+        return Result(
+            key='output',
+            outcome=Outcome.unknown,
+            detail='session directory is unavailable',
         )
     path = Path(path_value)
     parent = next((p for p in (path, *path.parents) if p.exists()), None)
     if parent is None:
-        return PreflightCheck(
-            name='output', passed=False, detail=f'{path}: no existing parent directory'
+        return Result(
+            key='output',
+            outcome=Outcome.failed,
+            detail=f'{path}: no existing parent directory',
         )
     try:
         with tempfile.NamedTemporaryFile(prefix='.recs-preflight-', dir=parent):
             pass
     except OSError as error:
-        return PreflightCheck(name='output', passed=False, detail=f'{parent}: {error}')
-    return PreflightCheck(name='output', passed=True, detail=f'{parent} is writable')
+        return Result(key='output', outcome=Outcome.failed, detail=f'{parent}: {error}')
+    return Result(key='output', outcome=Outcome.passed, detail=f'{parent} is writable')
 
 
-def _device_check(snapshot: dict[str, object] | None) -> PreflightCheck:
+def _device_check(snapshot: dict[str, object] | None) -> Result:
     if snapshot is None:
-        return PreflightCheck(
-            name='devices', passed=False, detail='recorder status is unavailable'
+        return Result(
+            key='devices',
+            outcome=Outcome.unknown,
+            detail='recorder status is unavailable',
         )
     values = snapshot.get('devices')
-    if not isinstance(values, list) or not values:
-        return PreflightCheck(
-            name='devices', passed=False, detail='no configured audio devices'
+    if not isinstance(values, list) or any(
+        not isinstance(d, dict) or not isinstance(d.get('online'), bool) for d in values
+    ):
+        return Result(
+            key='devices', outcome=Outcome.unknown, detail='invalid device status'
         )
-    devices = [cast(dict[str, object], d) for d in values if isinstance(d, dict)]
+    if not values:
+        return Result(
+            key='devices', outcome=Outcome.failed, detail='no configured audio devices'
+        )
+    devices = cast(list[dict[str, object]], values)
     offline = sorted(
         str(d.get('name', 'unknown')) for d in devices if not d.get('online')
     )
     if offline:
-        return PreflightCheck(
-            name='devices',
-            passed=False,
+        return Result(
+            key='devices',
+            outcome=Outcome.failed,
             detail=f'offline: {", ".join(offline)}',
         )
-    return PreflightCheck(name='devices', passed=True, detail=f'{len(devices)} online')
+    return Result(
+        key='devices', outcome=Outcome.passed, detail=f'{len(devices)} online'
+    )
 
 
 def _service_failure(installed: bool, running: bool | None, details: str) -> str:
