@@ -10,8 +10,10 @@ import tyro
 from pydantic import BaseModel, ValidationError
 from reccy.configuration.settings import write_text_atomically
 from reccy.runtime import logging
+from reccy.runtime.files import write_record
 from ufor.assets import Asset
 from ufor.codec import score_toml
+from ufor.contribution import Contribution, ContributionFile
 from ufor.journal import apply_file_event, audio_stream_parts, stored_count
 from ufor.recording import (
     AudioFragment,
@@ -473,9 +475,24 @@ def finalize_recording(journal: Path) -> Path:
             assets.append(asset.model_copy(update={'content': measured[relative]}))
         document = document.model_copy(update={'assets': assets})
         write_text_atomically(path, score_toml(document))
-        return path
-    document, _ = prepare_recording(journal)
-    return write_recording(journal, document)
+    else:
+        document, _ = prepare_recording(journal)
+        write_recording(journal, document)
+    if document.body.state == 'sealed' and not document.body.continued_from:
+        directory = journal.resolve().parent
+        sidecar = directory.with_name(directory.name + '.contribution.json')
+        contribution = Contribution(
+            version=1,
+            host='recs',
+            run=document.name,
+            files=[ContributionFile(role='session', path=directory.name)],
+        )
+        if sidecar.exists():
+            if Contribution.model_validate_json(sidecar.read_bytes()) != contribution:
+                raise RecsError(f'Recording saved, unrelated contribution at {sidecar}')
+        else:
+            write_record(sidecar, contribution)
+    return path
 
 
 def write_recording(journal: Path, document: RecordingScore) -> Path:

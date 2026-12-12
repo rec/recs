@@ -33,6 +33,12 @@ once you have stopped recording. Keep the resulting `recording.toml` too.
 recs session finalize SESSION
 ```
 
+Finalizing a closed recording also writes a baccy contribution beside
+the first session directory. For example, `takes/solo.contribution.json`
+points to `takes/solo`. Keep the linked sessions under the same parent.
+baccy follows the continuations and reports links outside that tree as
+external. Later sessions in the chain do not need separate contributions.
+
 For an older version 3 journal, run `recs session migrate SESSION` before editing.
 
 ## Make a portable copy

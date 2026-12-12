@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 import soundfile
 from pydantic import TypeAdapter
+from ufor.contribution import Contribution, ContributionFile
 from ufor.encoding import Format
 from ufor.events import MidiEvent, OscEvent, StoredEvent
 from ufor.recording import AudioSpan, AudioStream, EventStream, GapReason
@@ -123,6 +124,12 @@ def test_mixed_capture_survives_rotation_volume_change_and_portable_export(
     osc.close_output()
     session.finish(8.0)
     assert session.record_errors == []
+    manifest = Contribution.model_validate_json(
+        (original / 'a.contribution.json').read_bytes()
+    )
+    assert manifest.host == 'recs'
+    assert manifest.files == [ContributionFile(role='session', path='a')]
+    assert not (original / 'b.contribution.json').exists()
     destination = export(first / 'recording.toml', tmp_path / 'export')
     original.rename(tmp_path / 'moved-original')
     records = read_recording_chain(destination / 'recording.toml')
