@@ -9,7 +9,6 @@ from ufor.codec import score_toml
 from ufor.time import Rate, Timebase
 
 from recs.base.errors import RecsError
-from recs.edit import commands
 from recs.edit.cli import EditCli, main
 from recs.recording import session_record
 from recs.recording.asset_policy import load_asset_policy
@@ -115,19 +114,16 @@ def test_dry_run_prints_score_toml_with_resource_comments(
             timebase='audio',
         ),
     )
-    recipe = edit.model_dump(mode='json')
     command_path = tmp_path / 'command.toml'
-    monkeypatch.setattr(
-        commands, 'resolve_command', lambda command, cwd: (recipe, command_path)
-    )
+    command_path.write_text(score_toml(edit))
     monkeypatch.chdir(tmp_path)
 
-    assert main(['command', '--dry-run']) == 0
+    assert main(['command.toml', '--dry-run']) == 0
 
     output = capsys.readouterr().out
     assert output.endswith(score_toml(edit))
     assert '# Source float32 storage:' in output
-    assert list(tmp_path.iterdir()) == []
+    assert list(tmp_path.iterdir()) == [command_path]
 
 
 def test_dry_run_accepts_direct_audio_file(
