@@ -3,7 +3,8 @@ from pathlib import Path
 from time import monotonic
 
 from dvice.device import DeviceDict, device_key
-from dvice.health import DiscoveryHealth
+from dvice.health import DiscoveryHealth, DiscoveryStatus
+from reccy.checks import Outcome, Result
 
 from recs.base import times
 from recs.base.errors import RecsError
@@ -28,6 +29,27 @@ from .source_tracks import input_device_tracks, source_tracks
 FRAME_CLOCK_GRACE = 5.0
 MIN_FRAME_CLOCK_RATIO = 0.5
 SOURCE_STALL_TIMEOUT = 10.0
+
+
+def discovery_result(status: DiscoveryStatus) -> Result:
+    """A completed scan may legitimately return no devices."""
+    key = 'discovery.complete'
+    if status.failure is not None:
+        return Result(
+            key=key,
+            outcome=Outcome.failed,
+            detail=f'Device discovery unavailable ({status.failure}); '
+            'keeping current device state',
+        )
+    if status.health != DiscoveryHealth.healthy or status.devices is None:
+        return Result(
+            key=key, outcome=Outcome.unknown, detail=f'Discovery state: {status.health}'
+        )
+    return Result(
+        key=key,
+        outcome=Outcome.passed,
+        detail=f'{len(status.devices)} devices reported',
+    )
 
 
 class DeviceLifecycle:
@@ -203,16 +225,13 @@ class DeviceLifecycle:
         if status.sequence == self.discovery_sequence:
             return
         self.discovery_sequence = status.sequence
-        if status.failure is not None:
-            if not self.discovery_failure_reported:
-                self.warning(
-                    f'Device discovery unavailable ({status.failure}); '
-                    'keeping current device state'
-                )
+        result = discovery_result(status)
+        if result.outcome != Outcome.passed:
+            if result.outcome == Outcome.failed and not self.discovery_failure_reported:
+                self.warning(result.detail)
                 self.discovery_failure_reported = True
             return
-        if status.health != DiscoveryHealth.healthy or status.devices is None:
-            return
+        assert status.devices is not None
         if self.discovery_failure_reported:
             self.warning('Device discovery recovered')
             self.discovery_failure_reported = False

@@ -2,14 +2,15 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
-from dvice.health import DiscoveryStatus
+from dvice.health import DiscoveryFailure, DiscoveryHealth, DiscoveryStatus
+from reccy.checks import Outcome
 
 from recs.base.state import ChannelState
 from recs.cfg.cfg import Cfg
 from recs.cfg.device import InputDevice
 from recs.cfg.track import Track
 from recs.runtime import device_lifecycle
-from recs.runtime.device_lifecycle import DeviceLifecycle
+from recs.runtime.device_lifecycle import DeviceLifecycle, discovery_result
 from recs.runtime.full_state import FullState
 from recs.runtime.source_messages import BufferStats, SourceUpdate
 
@@ -157,3 +158,13 @@ def test_diagnostics_are_periodic_with_immediate_loss_and_final_reports(
         )
     assert len(reports) == 4  # Initial, first loss, five seconds later, final.
     assert [r.dropped_frames for r in reports] == [0, 1, 1, 1]
+
+
+def test_discovery_distinguishes_empty_from_pending_and_failed_scans() -> None:
+    empty = DiscoveryStatus(health=DiscoveryHealth.healthy, devices=[])
+    assert discovery_result(empty).outcome == Outcome.passed
+    assert discovery_result(DiscoveryStatus()).outcome == Outcome.unknown
+    failed = DiscoveryStatus(
+        health=DiscoveryHealth.retrying, devices=[], failure=DiscoveryFailure.exited
+    )
+    assert discovery_result(failed).outcome == Outcome.failed
