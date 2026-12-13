@@ -53,7 +53,7 @@ class Soak(BaseModel, frozen=True):
 
 
 def main() -> int:
-    config = tyro.cli(Soak)
+    config = tyro.cli(Soak, prog='capture-soak.py')
     if sys.platform != 'darwin':
         sys.exit('This harness uses macOS RSS accounting')
     frames = round(config.duration * RATE)
