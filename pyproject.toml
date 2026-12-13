@@ -8,7 +8,7 @@ readme = "README.md"
 license = "MIT"
 classifiers = ["Programming Language :: Python :: 3", "Programming Language :: Python :: 3.13", "Programming Language :: Python :: 3.14", "Programming Language :: Python :: 3.15"]
 dependencies = [
-    "dvice>=0.3.0",
+    "dvice>=0.4.0",
     "numpy",
     "rich",
     "sounddevice",
@@ -66,7 +66,7 @@ quote-style = "single"
 exclude-newer = "1 week"
 
 [tool.uv.sources]
-dvice = { git = "https://github.com/rec/dvice.git",  tag = "v0.3.0"}
+dvice = { git = "https://github.com/rec/dvice.git",  tag = "v0.4.0"}
 reccy = { git = "https://github.com/rec/reccy.git",  tag = "v0.3.0"}
 ufor = { git = "https://github.com/rec/ufor.git",  tag = "v0.4.0"}
 
